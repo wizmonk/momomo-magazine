@@ -23,9 +23,19 @@ create table if not exists public.posts (
   status      text not null default 'draft'
               check (status in ('draft', 'review', 'public', 'private')),
   image_url   text check (image_url is null or char_length(image_url) <= 2048),
+  allow_zoom  boolean not null default false,
+  thumbnail_url text check (thumbnail_url is null or char_length(thumbnail_url) <= 300000),
+  pdf_url     text check (pdf_url is null or char_length(pdf_url) <= 2048),
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
+
+-- 기존 테이블에 새 컬럼 추가 (재실행 안전)
+alter table public.posts add column if not exists allow_zoom boolean not null default false;
+alter table public.posts add column if not exists thumbnail_url text
+  check (thumbnail_url is null or char_length(thumbnail_url) <= 300000);
+alter table public.posts add column if not exists pdf_url text
+  check (pdf_url is null or char_length(pdf_url) <= 2048);
 
 -- 공개 목록 조회(최신순)와 섹션별 조회용 인덱스
 create index if not exists posts_public_created_idx
