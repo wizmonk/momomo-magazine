@@ -191,7 +191,6 @@ footer .logo{font-family:var(--serif);color:#fff;font-size:34px;font-weight:900;
   <nav>
     <a href="#members">회원현황</a><a href="#schedule">일정</a><a href="#jobs">구인</a>
     <a href="#activity">회원활동</a><a href="#gallery">갤러리</a><a href="#archive">이전 호</a>
-    <a href="#admin">관리</a>
     <a class="cta" href="https://github.com/wizmonk/momomo-magazine/issues/new?template=submission.yml" target="_blank" rel="noopener">투고하기</a>
   </nav>
 </header>
@@ -313,31 +312,6 @@ footer .logo{font-family:var(--serif);color:#fff;font-size:34px;font-weight:900;
   </button>
   <p class="note">현재 호는 ISSUE 01(WINTER RED)이며, 다음 호 발행 시 이 판이 고정되어 아카이브로 이동합니다.
     저장소에서는 <code>content/issues/&lt;호수&gt;/</code> 폴더에 보관합니다.</p>
-</section>
-
-<!-- 관리 구조 -->
-<section id="admin" style="background:var(--cream)">
-  <div class="sec-head"><span class="no">08</span><h2>관리 구조</h2>
-    <p>GitHub에서 서비스하고 관리합니다. 지금은 총괄관리자 1인이 전 역할을 맡고,
-      로그인·권한관리로 나중에 분리할 수 있게 설계했습니다.</p></div>
-  <div class="flow"><span>초안</span><i>→</i><span>검수</span><i>→</i><span>공개</span><i>→</i><span>보관(고정판)</span></div>
-  <table>
-    <tr><th>역할</th><th>담당</th><th>권한</th></tr>
-    <tr><td><b>총괄관리자</b></td><td>나</td><td>전 권한 — 계정·역할·저장소 설정, 발행 확정</td></tr>
-    <tr><td>발행인</td><td>나 (겸임)</td><td>주간호 발행, 고정판 아카이브</td></tr>
-    <tr><td>편집</td><td>나 (겸임)</td><td>기사 작성·수정, 카톡 입력 반영</td></tr>
-    <tr><td>사진</td><td>나 (겸임)</td><td>사진 슬롯 교체, 동의 확인, 원본 보관</td></tr>
-    <tr><td>검수</td><td>나 (겸임)</td><td>투고 승인/반려, 개인정보 점검</td></tr>
-  </table>
-  <table>
-    <tr><th>운영 항목</th><th>기준</th></tr>
-    <tr><td>발행</td><td>매주 월요일 오전 10시 고정호 발행, 카톡 대화 입력 시 수시 수정</td></tr>
-    <tr><td>공개 범위</td><td>전체 공개 (회원 표기는 카톡 대화명만, 개인정보 비노출)</td></tr>
-    <tr><td>호별 교체</td><td>다음 호 발행 시 테마·배경이미지·예시 콘텐츠를 매번 새로 교체</td></tr>
-    <tr><td>사진 원본</td><td>GitHub 저장소 <code>assets/photos/originals/</code> 폴더 내 보관</td></tr>
-    <tr><td>투고 창구</td><td>GitHub Issues 양식 (검수 라벨로 관리)</td></tr>
-    <tr><td>서비스</td><td>GitHub Pages — <a href="https://github.com/wizmonk/momomo-magazine" target="_blank" rel="noopener" style="color:var(--red);font-weight:700">wizmonk/momomo-magazine</a></td></tr>
-  </table>
 </section>
 
 <footer>
