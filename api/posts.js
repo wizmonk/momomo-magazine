@@ -15,6 +15,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const { verifyAdmin } = require('./_adminAuth');
 
 const MAX_TITLE_LENGTH = 200;
 const MAX_BODY_LENGTH = 10000;
@@ -270,19 +271,17 @@ async function handlePost(req, res, config) {
     });
   }
 
-  // 관리자 토큰이 설정되지 않았으면 쓰기를 열지 않는다.
-  const adminToken = (process.env.ADMIN_TOKEN || '').trim();
-  if (!adminToken) {
+  // 관리자 열쇠: DB(admin_keys 해시) 우선, 없으면 ADMIN_TOKEN 환경변수 폴백.
+  const auth = await verifyAdmin(req, config);
+  if (!auth.configured) {
     return sendJson(res, 503, {
       ok: false,
       configured: true,
       error: 'admin_not_configured',
-      message:
-        '관리자 토큰(ADMIN_TOKEN)이 설정되지 않아 포스팅을 받지 않습니다. ' +
-        'Vercel 환경변수에 ADMIN_TOKEN을 등록해 주세요.',
+      message: '관리자 열쇠가 설정되지 않아 포스팅을 받지 않습니다.',
     });
   }
-  if (!tokenMatches(providedAdminToken(req), adminToken)) {
+  if (!auth.ok) {
     return sendJson(res, 401, {
       ok: false,
       error: 'unauthorized',
