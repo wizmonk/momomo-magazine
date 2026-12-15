@@ -476,8 +476,40 @@ function cardHTML(c){
     <span class="foot"><span>${c.foot}</span><em>${c.state}</em></span>${c.credit?`<span class="card-credit">${c.credit}</span>`:""}${linkHTML(c)}</span></article>`;
 }
 function isHidden(c){return c.state==="비공개"||c.status==="비공개";}
+function parseCardDate(v){
+  if(!v) return null;
+  const s=String(v).trim();
+  let m=s.match(/(20\d{2})[-./](\d{1,2})[-./](\d{1,2})(?:[T ](\d{1,2}):(\d{2}))?/);
+  if(m) return new Date(+m[1],+m[2]-1,+m[3],+(m[4]||23),+(m[5]||59),59);
+  m=s.match(/(20\d{2})년\s*(\d{1,2})월\s*(\d{1,2})일/);
+  if(m) return new Date(+m[1],+m[2]-1,+m[3],23,59,59);
+  m=s.match(/(\d{1,2})월\s*(\d{1,2})일/)||s.match(/(?:^|[^\d])(\d{1,2})[\/.](\d{1,2})(?:[^\d]|$)/);
+  if(m){
+    const now=new Date(); let y=now.getFullYear();
+    const d=new Date(y,+m[1]-1,+m[2],23,59,59);
+    /* 연말에 다음 해 초 일정이 적힌 경우 보정 */
+    if(now.getMonth()>=10 && +m[1]<=2) d.setFullYear(y+1);
+    return d;
+  }
+  const t=Date.parse(s); return isNaN(t)?null:new Date(t);
+}
+function isScheduleCard(c){
+  return c.grid==="grid-schedule"||c.section==="schedule"||c.sec==="일정안내";
+}
+function isExpiredSchedule(c){
+  if(!isScheduleCard(c)) return false;
+  if(c.closed||c.state==="완료"||c.state==="마감"||c.status==="완료"||c.status==="마감") return true;
+  const explicit=parseCardDate(c.end_date||c.endDate||c.deadline||c.date);
+  const d=explicit||parseCardDate([c.foot,c.big,c.title,c.meta].filter(Boolean).join(" "));
+  if(!d) return false;
+  /* 발행일/오늘 중 더 늦은 날 기준으로 마감된 일정 제외 */
+  let base=new Date();
+  const pub=ISSUE&&parseCardDate(ISSUE.publish_date||ISSUE.published_at);
+  if(pub&&pub>base) base=pub;
+  return d<base;
+}
 function renderCards(){
-  const vis=CARDS.filter(c=>!isHidden(c));
+  const vis=CARDS.filter(c=>!isHidden(c)&&!isExpiredSchedule(c));
   order = vis.map(c=>c.id);
   for(const g of ["grid-members","grid-schedule","grid-jobs","grid-activity","grid-gallery","grid-submit"]){
     const el=document.getElementById(g); if(el) el.innerHTML="";
