@@ -26,6 +26,9 @@ const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
 const ALLOWED_STATUSES = ['draft', 'review', 'public', 'private'];
 const SELECT_COLUMNS =
+  'id,title,body,section,author_name,status,image_url,allow_zoom,thumbnail_url,pdf_url,images,start_date,end_date,start_time,end_time,created_at,updated_at';
+// period.sql 실행 전(기간 컬럼 없음)에도 목록이 깨지지 않게 단계별 폴백한다.
+const NO_PERIOD_SELECT_COLUMNS =
   'id,title,body,section,author_name,status,image_url,allow_zoom,thumbnail_url,pdf_url,images,created_at,updated_at';
 // images.sql 실행 전(images 컬럼 없음)에도 목록이 깨지지 않게 단계별 폴백한다.
 const MID_SELECT_COLUMNS =
@@ -175,6 +178,35 @@ function normalizeImages(raw) {
   return { images };
 }
 
+/* 구인·일정 기간: 시작일/종료일(YYYY-MM-DD), 시작시간/종료시간(HH:MM, 옵션).
+   빈 값은 null. 형식이 틀리거나 기간이 거꾸로면 null 반환(400). */
+function normalizePeriod(body) {
+  const pick = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  const startDate = pick(body.start_date);
+  const endDate = pick(body.end_date);
+  let startTime = pick(body.start_time);
+  let endTime = pick(body.end_time);
+  const validDate = (s) => {
+    const m = s && s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return false;
+    const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+  };
+  const validTime = (s) => {
+    const m = s && s.match(/^(\d{2}):(\d{2})(?::(\d{2}))?$/);
+    return !!m && +m[1] <= 23 && +m[2] <= 59 && (m[3] === undefined || +m[3] <= 59);
+  };
+  if (startDate && !validDate(startDate)) return null;
+  if (endDate && !validDate(endDate)) return null;
+  if (startTime && !validTime(startTime)) return null;
+  if (endTime && !validTime(endTime)) return null;
+  if (startTime) startTime = startTime.slice(0, 5);
+  if (endTime) endTime = endTime.slice(0, 5);
+  if (startDate && endDate && endDate < startDate) return null;
+  if (startDate && startDate === endDate && startTime && endTime && endTime < startTime) return null;
+  return { start_date: startDate, end_date: endDate, start_time: startTime, end_time: endTime };
+}
+
 function parseBody(req) {
   if (!req.body) return {};
   if (typeof req.body === 'object') return req.body;
@@ -212,25 +244,15 @@ async function handleGet(req, res, config) {
 
   let result;
   try {
-    result = await supabaseRequest(config, 'posts?' + params.toString(), {
-      method: 'GET',
-      headers: supabaseHeaders(config.key),
-    });
-    if (!result.response.ok) {
-      // images 컬럼이 아직 없으면(images.sql 미실행) 그 전 컬럼으로 재시도
-      params.set('select', MID_SELECT_COLUMNS);
+    // 최신 컬럼부터, SQL 미실행으로 컬럼이 없으면 단계별로 줄여 재시도
+    // (period.sql → images.sql → zoom_thumbnail.sql 순으로 빠진 경우 대응)
+    for (const cols of [SELECT_COLUMNS, NO_PERIOD_SELECT_COLUMNS, MID_SELECT_COLUMNS, LEGACY_SELECT_COLUMNS]) {
+      params.set('select', cols);
       result = await supabaseRequest(config, 'posts?' + params.toString(), {
         method: 'GET',
         headers: supabaseHeaders(config.key),
       });
-    }
-    if (!result.response.ok) {
-      // zoom/thumbnail 컬럼도 없으면(zoom_thumbnail.sql 미실행) 기존 컬럼으로 재시도
-      params.set('select', LEGACY_SELECT_COLUMNS);
-      result = await supabaseRequest(config, 'posts?' + params.toString(), {
-        method: 'GET',
-        headers: supabaseHeaders(config.key),
-      });
+      if (result.response.ok) break;
     }
   } catch (_) {
     return upstreamError(res, 'GET posts', 'network');
@@ -304,6 +326,10 @@ async function handlePost(req, res, config) {
     typeof body.pdf_url === 'string' && body.pdf_url.trim()
       ? body.pdf_url.trim()
       : null;
+  // 기간은 구인·일정안내 글에만 쓴다. 다른 섹션에 들어오면 무시(null)한다.
+  const period = ['jobs', 'schedule'].includes(section)
+    ? normalizePeriod(body)
+    : { start_date: null, end_date: null, start_time: null, end_time: null };
   const normalizedImages = normalizeImages(body.images);
   const images = normalizedImages ? normalizedImages.images : null;
   const coverImage = images && images.length ? images.find((x) => x.cover) : null;
@@ -362,6 +388,12 @@ async function handlePost(req, res, config) {
       message: 'PDF 주소가 올바르지 않습니다.',
     });
   }
+  if (!period) {
+    return sendJson(res, 400, {
+      ok: false, error: 'invalid_period',
+      message: '기간이 올바르지 않습니다. 종료일은 시작일보다 빠를 수 없고, 같은 날이면 종료시간이 시작시간보다 빠를 수 없습니다.',
+    });
+  }
   if (!images) {
     return sendJson(res, 400, {
       ok: false, error: 'invalid_images',
@@ -375,64 +407,41 @@ async function handlePost(req, res, config) {
   const effectiveThumbnailUrl =
     thumbnailUrl || (coverImage && coverImage.url.startsWith('data:') ? coverImage.url : null);
 
+  const baseRow = {
+    title, body: text, section, author_name: authorName, status, image_url: effectiveImageUrl,
+  };
+  const zoomRow = {
+    ...baseRow, allow_zoom: allowZoom, thumbnail_url: effectiveThumbnailUrl, pdf_url: pdfUrl,
+  };
+  // 최신 컬럼부터 시도하고, SQL 미실행으로 컬럼이 없으면 단계별로 줄여 저장한다.
+  // 기간/사진 목록이 빠진 경우에만 warning으로 알린다(대표 사진은 image_url/thumbnail_url로 유지).
+  const attempts = [
+    { row: { ...zoomRow, images, ...period } },
+    { row: { ...zoomRow, images }, warning: 'period_sql_not_applied' },
+    { row: { ...zoomRow, ...period }, warning: 'images_sql_not_applied' },
+    { row: { ...zoomRow }, warning: 'period_sql_not_applied' },
+    { row: { ...baseRow }, warning: 'zoom_thumbnail_sql_not_applied' },
+  ];
   let result;
+  let warning;
   try {
-    result = await supabaseRequest(config, 'posts', {
-      method: 'POST',
-      headers: supabaseHeaders(config.key, {
-        Prefer: 'return=representation',
-      }),
-      body: JSON.stringify({
-        title,
-        body: text,
-        section,
-        author_name: authorName,
-        status,
-        image_url: effectiveImageUrl,
-        allow_zoom: allowZoom,
-        thumbnail_url: effectiveThumbnailUrl,
-        pdf_url: pdfUrl,
-        images,
-      }),
-    });
+    for (const attempt of attempts) {
+      result = await supabaseRequest(config, 'posts', {
+        method: 'POST',
+        headers: supabaseHeaders(config.key, { Prefer: 'return=representation' }),
+        body: JSON.stringify(attempt.row),
+      });
+      if (result.response.ok) {
+        // 기간을 실제로 입력했는데 빠진 경우에만 경고한다
+        const hasPeriod = Object.values(period).some(Boolean);
+        warning = attempt.warning === 'period_sql_not_applied' && !hasPeriod ? undefined : attempt.warning;
+        break;
+      }
+    }
   } catch (_) {
     return upstreamError(res, 'POST posts', 'network');
   }
 
-  let warning;
-  if (!result.response.ok) {
-    // images 컬럼이 아직 없으면(images.sql 미실행) 사진 목록 없이 저장하고 경고한다.
-    // 대표 사진은 image_url/thumbnail_url로 이미 들어가 카드 대표이미지는 유지된다.
-    try {
-      result = await supabaseRequest(config, 'posts', {
-        method: 'POST',
-        headers: supabaseHeaders(config.key, { Prefer: 'return=representation' }),
-        body: JSON.stringify({
-          title, body: text, section, author_name: authorName, status,
-          image_url: effectiveImageUrl, allow_zoom: allowZoom,
-          thumbnail_url: effectiveThumbnailUrl, pdf_url: pdfUrl,
-        }),
-      });
-      warning = 'images_sql_not_applied';
-    } catch (_) {
-      return upstreamError(res, 'POST posts', 'network');
-    }
-  }
-  if (!result.response.ok) {
-    // zoom/thumbnail 컬럼도 없으면(zoom_thumbnail.sql 미실행) 기존 필드만으로 저장하고 경고한다.
-    try {
-      result = await supabaseRequest(config, 'posts', {
-        method: 'POST',
-        headers: supabaseHeaders(config.key, { Prefer: 'return=representation' }),
-        body: JSON.stringify({
-          title, body: text, section, author_name: authorName, status, image_url: effectiveImageUrl,
-        }),
-      });
-      warning = 'zoom_thumbnail_sql_not_applied';
-    } catch (_) {
-      return upstreamError(res, 'POST posts', 'network');
-    }
-  }
   if (!result.response.ok || !Array.isArray(result.data) || !result.data[0]) {
     return upstreamError(res, 'POST posts', result.response.status);
   }
