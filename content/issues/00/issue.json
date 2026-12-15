@@ -1,0 +1,170 @@
+{
+  "issue": 0,
+  "issue_label": "ISSUE 00",
+  "season": "WINTER 2026",
+  "theme": "창간 준비호",
+  "tagline": "모델과 모델이 만나는 모임",
+  "publish_at": "매주 월요일 오전 10:00",
+  "next_publish": "2026-12-21T10:00:00+09:00",
+  "visibility": "public",
+  "status": "fixed",
+  "temporary_content": true,
+  "updated_from": "2026-12-15 카카오톡 대화",
+  "background": {
+    "type": "gradient",
+    "css": "linear-gradient(158deg,#e3324c 0%,#c8102e 34%,#8c0d26 62%,#3d0714 100%)",
+    "photo_slot": "cover"
+  },
+  "stats": {
+    "members_total": 130,
+    "members_without_number": 48,
+    "duplicate_numbers": 15,
+    "duplicate_number_list": [
+      "004",
+      "027",
+      "031",
+      "048",
+      "049",
+      "055",
+      "066"
+    ],
+    "next_member_number": 68,
+    "schedules": 4,
+    "board_posts": 19,
+    "model_recruits": 63
+  },
+  "sections": [
+    {
+      "id": "members",
+      "no": "01",
+      "title": "회원현황",
+      "grid": "grid-members"
+    },
+    {
+      "id": "schedule",
+      "no": "02",
+      "title": "일정안내",
+      "grid": "grid-schedule"
+    },
+    {
+      "id": "jobs",
+      "no": "03",
+      "title": "구인",
+      "grid": "grid-jobs"
+    },
+    {
+      "id": "activity",
+      "no": "04",
+      "title": "회원활동",
+      "grid": "grid-activity"
+    },
+    {
+      "id": "gallery",
+      "no": "05",
+      "title": "갤러리",
+      "grid": "grid-gallery"
+    },
+    {
+      "id": "submit",
+      "no": "06",
+      "title": "투고란"
+    },
+    {
+      "id": "archive",
+      "no": "07",
+      "title": "이전 호 보기"
+    }
+  ],
+  "photo_slots": [
+    {
+      "slot": "cover",
+      "label": "표지 화보",
+      "web": "assets/photos/web/cover.jpg",
+      "original": "assets/photos/originals/cover.jpg",
+      "ratio": "3:4",
+      "credit": "",
+      "consent": false
+    },
+    {
+      "slot": "gal1",
+      "label": "화보 슬롯 01 — Winter Red",
+      "web": "assets/photos/web/gal1.jpg",
+      "original": "assets/photos/originals/gal1.jpg",
+      "ratio": "3:4",
+      "credit": "",
+      "consent": false
+    },
+    {
+      "slot": "gal2",
+      "label": "화보 슬롯 02 — Noir",
+      "web": "assets/photos/web/gal2.jpg",
+      "original": "assets/photos/originals/gal2.jpg",
+      "ratio": "3:4",
+      "credit": "",
+      "consent": false
+    },
+    {
+      "slot": "gal3",
+      "label": "화보 슬롯 03 — Golden Hour",
+      "web": "assets/photos/web/gal3.jpg",
+      "original": "assets/photos/originals/gal3.jpg",
+      "ratio": "3:4",
+      "credit": "",
+      "consent": false
+    },
+    {
+      "slot": "gal4",
+      "label": "화보 슬롯 04 — Velvet",
+      "web": "assets/photos/web/gal4.jpg",
+      "original": "assets/photos/originals/gal4.jpg",
+      "ratio": "3:4",
+      "credit": "",
+      "consent": false
+    },
+    {
+      "slot": "gal5",
+      "label": "화보 슬롯 05 — Cream",
+      "web": "assets/photos/web/gal5.jpg",
+      "original": "assets/photos/originals/gal5.jpg",
+      "ratio": "3:4",
+      "credit": "",
+      "consent": false
+    },
+    {
+      "slot": "gal6",
+      "label": "화보 슬롯 06 — City Walk",
+      "web": "assets/photos/web/gal6.jpg",
+      "original": "assets/photos/originals/gal6.jpg",
+      "ratio": "3:4",
+      "credit": "",
+      "consent": false
+    }
+  ],
+  "cards": [
+    {
+      "id": "issue00",
+      "sec": "이전 호",
+      "grid": null,
+      "plate": "p-ink",
+      "tag": "ISSUE 00 · 고정판",
+      "big": "창간 준비호",
+      "title": "창간 준비호 — 고정판 (수정 불가)",
+      "foot": "아카이브",
+      "state": "고정판",
+      "text": "기획서와 화면설계서, 타블로이드·신문·패션매거진 시안을 거쳐 지금의 지면이 되기까지의 기록입니다.\n\n다음 호가 발행되는 시점에 이전 판은 기사·사진·배경·테마까지 고정 스냅샷으로 보관되며, 고정판은 수정할 수 없습니다. 정정이 필요하면 표기로 남깁니다.\n\n호가 바뀔 때마다 배경이미지와 예시 콘텐츠는 매번 새로 교체되고, 이전 호는 당시 모습 그대로 남습니다.",
+      "meta": "content/issues/00/ 보관"
+    }
+  ],
+  "archive": [
+    {
+      "issue": 0,
+      "issue_label": "ISSUE 00",
+      "title": "창간 준비호",
+      "theme": "준비호",
+      "path": "content/issues/00/issue.json",
+      "fixed": true
+    }
+  ],
+  "fixed_at": "2026-12-15",
+  "note": "수정 불가 스냅샷"
+}
