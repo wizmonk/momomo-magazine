@@ -55,6 +55,21 @@ body.role-review .readonly-note{display:block}
 .pv-sheet img.pv-img{width:100%;max-height:52svh;object-fit:contain;background:#f3e3e8;border-radius:12px}
 .pv-sheet .pv-close{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;padding:0}
 .pv-sheet h3{margin:12px 0 8px;font-size:24px}.pv-sheet .pv-body{white-space:pre-wrap;line-height:1.75}
+.imgmgr{border:2px solid #f0d5dc;border-radius:14px;padding:12px;margin:10px 0;background:#fff}
+.imglist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:10px 0}
+.imgitem{border:3px solid #f0d5dc;border-radius:14px;padding:8px;background:#fff7f8;position:relative}
+.imgitem.cover{border-color:#c8102e;background:#fff0f3;box-shadow:0 6px 18px rgba(200,16,46,.22)}
+.imgitem img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:#f3e3e8;display:block}
+.imgitem .cover-badge{position:absolute;top:14px;left:14px;background:#c8102e;color:#fff;border-radius:99px;
+ padding:4px 12px;font-size:13px;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.imgitem .imgbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.imgitem .imgbtns button{flex:1 1 auto;padding:8px 6px;font-size:14px;border-radius:9px}
+.imgitem .imgbtns button.setcover{background:#c8102e;color:#fff}
+.imgitem .imgbtns button.iscover{background:#5c0a1e;color:#fff}
+.imgitem.dragging{opacity:.45}.imgitem.dragover{outline:3px dashed #c8102e;outline-offset:2px}
+.pv-gallery{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.pv-gallery figure{margin:0;position:relative}.pv-gallery img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px}
+.pv-gallery .cover-badge{position:absolute;top:8px;left:8px;background:#c8102e;color:#fff;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:900}
 </style></head><body>
 <div id="loginView">
 <section class="card" id="login"><h1>MOMOMO</h1><h2>🔐 관리 도구 로그인</h2>
@@ -99,18 +114,27 @@ body.role-review .readonly-note{display:block}
 <div><label class="biglabel">종류</label>
 <select id="f_section"><option value="activity">회원활동</option><option value="gallery">갤러리</option><option value="회원현황">회원현황</option><option value="일정안내">일정안내</option><option value="구인">구인</option><option value="투고란">투고란</option></select></div>
 <div class="full"><label class="biglabel">내용</label><p class="help">읽는 사람이 볼 글을 써주세요. 링크 주소를 넣으면 자동으로 클릭되는 링크가 되고 새 창으로 열려요. 이미지 주소는 본문에 사진으로, PDF 주소는 미리보기로 보여요. 목록은 한 줄에 하나씩 적어주세요. 구인·일정 글에 “모집 마감”, “종료”처럼 적거나 마감일이 지나면 공개 화면에서 자동으로 숨겨져요.</p><textarea id="f_text"></textarea></div>
-<div class="full"><label class="biglabel">사진</label><p class="help">휴대폰이나 컴퓨터에서 사진 파일을 고르면 바로 바뀝니다.</p>
-<label class="upload" id="photoUpload">📷 사진 파일 고르기<input type="file" id="f_photo" accept="image/*"></label>
-<div class="row"><button class="ghost" id="btnRevertPhoto" onclick="revertPhoto()">↩️ 이전 사진으로 되돌리기</button></div></div>
+<div class="full"><label class="biglabel">사진 여러 장</label>
+<p class="help">사진을 여러 장 올릴 수 있어요(최대 10장). <b>★ 대표로 지정</b>한 사진이 카드 대표이미지가 돼요. 순서는 끌어서 바꾸거나 ↑↓ 버튼으로 바꿔요. 파일 사진은 가로 1200px 이하로 줄여서 저장하니 원본보다 작아져요. 주소로 추가하면 원본 주소 그대로 써요.</p>
+<div class="imgmgr">
+<label class="upload" id="photoUpload">📷 사진 파일 여러 장 고르기<input type="file" id="f_photos" accept="image/*" multiple></label>
+<div class="formgrid"><div><label class="biglabel">사진 주소로 추가</label><input id="f_image_url" placeholder="https://...jpg"></div>
+<div style="align-self:end"><button class="ghost" type="button" id="btnAddImageUrl" onclick="addImageUrl('edit')">주소 사진 추가</button></div></div>
+<p class="note" id="f_images_state"></p>
+<div class="imglist" id="f_images_list"></div>
+<div class="row"><button class="ghost" id="btnRevertPhoto" onclick="revertPhoto()">↩️ 이전 사진으로 되돌리기</button></div>
+</div></div>
+<div class="full"><label class="biglabel">📄 PDF 파일 첨부</label>
+<p class="help">PDF 파일을 고르면 <b>첫 페이지를 확대하지 않은 썸네일</b>로 만들어 위 <b>사진 목록에 넣어드려요</b>. 목록에서 <b>★ 대표로 지정</b>하면 카드 대표이미지가 돼요. PDF 파일 자체는 서버에 저장되지 않으니, 원본을 열게 하려면 PDF 주소도 함께 넣어주세요.</p>
+<div class="imgmgr"><div class="formgrid">
+<div><label class="upload">📄 PDF 파일 고르기<input type="file" id="f_pdf_file" accept="application/pdf"></label></div>
+<div><label class="biglabel">PDF 주소 (있으면)</label><input id="f_pdf" placeholder="https://...pdf"></div>
+</div><p class="help" id="f_thumb_state">아직 첨부한 PDF가 없어요.</p></div></div>
 <div><label class="biglabel">연결 주소 (링크)</label><input id="f_link" placeholder="https://... (없으면 비워두세요)"></div>
 <div><label class="biglabel">버튼 글자</label><input id="f_link_label" placeholder="예: 인스타그램에서 보기"></div>
 <div><label class="biglabel">지금 상태</label>
 <select id="f_state"><option>초안</option><option>검수</option><option>공개</option><option>비공개</option><option>보관</option></select></div>
 <div class="full"><label class="chk"><input type="checkbox" id="f_zoom"><span>사진 확대 허용 <small class="help" style="display:block">체크한 콘텐츠만 공개 화면에서 사진을 눌러 확대할 수 있어요. 기본은 확대하지 않아요.</small></span></label></div>
-<div><label class="biglabel">PDF 주소 (있으면)</label><input id="f_pdf" placeholder="https://...pdf"></div>
-<div><label class="biglabel">PDF 파일로 대표 썸네일 만들기</label>
-<label class="upload">📄 PDF 파일 고르기<input type="file" id="f_pdf_file" accept="application/pdf"></label>
-<p class="help" id="f_thumb_state">PDF를 고르면 첫 페이지를 확대하지 않은 썸네일로 만들어 대표이미지로 써요.</p></div>
 <div class="row full"><button class="ghost" type="button" onclick="openPreview('edit')">👁️ 미리보기</button></div>
 <div class="row full"><button class="ghost" id="btnDelete" onclick="deleteCard()">🗑️ 이 글 삭제</button></div>
 </div></div>
@@ -127,13 +151,21 @@ body.role-review .readonly-note{display:block}
 <div><label class="biglabel">종류</label>
 <select id="db_section"><option value="activity">회원활동</option><option value="schedule">일정안내</option><option value="jobs">구인</option><option value="gallery">갤러리</option><option value="submit">투고란</option><option value="members">회원현황</option></select></div>
 <div class="full"><label class="biglabel">내용</label><textarea id="db_body" maxlength="10000" placeholder="읽는 사람이 볼 글을 써주세요"></textarea></div>
-<div><label class="biglabel">대표 사진 주소 (있으면)</label><input id="db_image" placeholder="https://...jpg"></div>
+<div class="full"><label class="biglabel">사진 여러 장</label>
+<p class="help">회원활동 등 모든 종류에서 사진을 여러 장 올릴 수 있어요(최대 10장). <b>★ 대표로 지정</b>한 사진이 카드 대표이미지가 돼요. 순서는 끌어서 바꾸거나 ↑↓ 버튼으로 바꿔요. 파일 사진은 가로 1200px 이하, 한 장 약 300KB 이하로 줄여서 DB에 저장해요. 큰 원본이 필요하면 주소로 추가하세요.</p>
+<div class="imgmgr">
+<label class="upload">📷 사진 파일 여러 장 고르기<input type="file" id="db_photos" accept="image/*" multiple></label>
+<div class="formgrid"><div><label class="biglabel">사진 주소로 추가</label><input id="db_image_url" placeholder="https://...jpg"></div>
+<div style="align-self:end"><button class="ghost" type="button" onclick="addImageUrl('new')">주소 사진 추가</button></div></div>
+<p class="note" id="db_images_state"></p>
+<div class="imglist" id="db_images_list"></div>
+</div></div>
+<div class="full"><label class="biglabel">📄 PDF 파일 첨부</label>
+<p class="help">PDF 파일을 고르면 <b>첫 페이지를 확대하지 않은 썸네일</b>로 만들어 위 <b>사진 목록에 넣어드려요</b>. 목록에서 <b>★ 대표로 지정</b>하면 카드 대표이미지가 돼요. PDF 파일 자체는 서버에 저장되지 않으니, 원본을 열게 하려면 PDF 주소도 함께 넣어주세요.</p>
+<div class="imgmgr"><div class="formgrid">
+<div><label class="upload">📄 PDF 파일 고르기<input type="file" id="db_pdf_file" accept="application/pdf"></label></div>
 <div><label class="biglabel">PDF 주소 (있으면)</label><input id="db_pdf" placeholder="https://...pdf"></div>
-<div><label class="biglabel">사진 파일로 썸네일 만들기</label>
-<label class="upload">📷 사진 파일 고르기<input type="file" id="db_photo_file" accept="image/*"></label></div>
-<div><label class="biglabel">PDF 파일로 대표 썸네일 만들기</label>
-<label class="upload">📄 PDF 파일 고르기<input type="file" id="db_pdf_file" accept="application/pdf"></label>
-<p class="help" id="db_thumb_state">PDF를 고르면 첫 페이지를 확대하지 않은 썸네일로 만들어 대표이미지로 써요. PDF 자체는 주소 칸에 올린 링크로 연결해 주세요.</p></div>
+</div><p class="help" id="db_thumb_state">아직 첨부한 PDF가 없어요.</p></div></div>
 <div class="full"><label class="chk"><input type="checkbox" id="db_zoom"><span>사진 확대 허용 <small class="help" style="display:block">체크한 콘텐츠만 공개 화면에서 사진을 눌러 확대할 수 있어요. 기본은 확대하지 않아요.</small></span></label></div>
 <div class="row full"><button class="ghost" type="button" onclick="openPreview('new')">👁️ 미리보기</button></div>
 <div><label class="biglabel">지금 상태</label>
@@ -245,7 +277,7 @@ function applyRole(){const role=$('role').value,allowed=ROLE_MENUS[role]||[];
  if(!document.querySelector('.acc.open:not(.hidden)')&&allowed[0])$(allowed[0]).classList.add('open');
  document.body.classList.toggle('role-review',role==='검수');
  const ro=role==='검수';
- ['f_title','f_section','f_text','f_link','f_link_label','f_photo','f_zoom','f_pdf','f_pdf_file','btnAdd','btnDelete','btnSave','btnReset','btnRevertPhoto'].forEach(id=>{const el=$(id);if(el)el.disabled=ro});
+ ['f_title','f_section','f_text','f_link','f_link_label','f_photos','f_image_url','btnAddImageUrl','f_zoom','f_pdf','f_pdf_file','btnAdd','btnDelete','btnSave','btnReset','btnRevertPhoto'].forEach(id=>{const el=$(id);if(el)el.disabled=ro});
  $('photoUpload').style.opacity=ro?.45:1;$('photoUpload').style.pointerEvents=ro?'none':'auto';
  $('tabNew').classList.toggle('hidden',ro);if(ro)switchPostPane('edit');$('roleNote').textContent=ROLE_NOTES[role]||''}
 function renderRole(){applyRole();toast('역할: '+$('role').value)}
@@ -357,14 +389,163 @@ function renderAll(){
 function setFilter(s){FILTER=s;renderAll()}
 $('sectionTabs').addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(b)setFilter(b.dataset.filter)});
 $('navList').addEventListener('click',e=>{const b=e.target.closest('[data-select]');if(b)selectCard(b.dataset.select)});
-function fillForm(){const c=curCard()||{};$('f_title').value=c.title||'';$('f_section').value=c.section||c.sec||'activity';if(![...$('f_section').options].some(o=>o.value===$('f_section').value))$('f_section').value='activity';$('f_text').value=c.text||'';$('f_link').value=c.link||'';$('f_link_label').value=c.link_label||'';$('f_state').value=states()[c.id]||c.state||c.status||'공개';$('f_zoom').checked=c.allow_zoom===true;$('f_pdf').value=c.pdf||'';$('f_thumb_state').textContent=c.thumbnail?'대표 썸네일이 있어요. PDF를 다시 고르면 교체돼요.':'PDF를 고르면 첫 페이지를 확대하지 않은 썸네일로 만들어 대표이미지로 써요.'}
+function fillForm(){const c=curCard()||{};$('f_title').value=c.title||'';$('f_section').value=c.section||c.sec||'activity';if(![...$('f_section').options].some(o=>o.value===$('f_section').value))$('f_section').value='activity';$('f_text').value=c.text||'';$('f_link').value=c.link||'';$('f_link_label').value=c.link_label||'';$('f_state').value=states()[c.id]||c.state||c.status||'공개';$('f_zoom').checked=c.allow_zoom===true;$('f_pdf').value=c.pdf||'';$('f_thumb_state').textContent='PDF를 고르면 첫 페이지 썸네일이 위 사진 목록에 들어가요. 목록에서 ★ 대표로 지정할 수 있어요.';renderImageManager('edit')}
+
+/* ---- 사진 여러 장 관리 (기존 글/새 글 공용) ----
+   images: [{url, cover}] — cover(대표) 정확히 1장, 카드 대표이미지로 쓰인다.
+   파일 사진은 가로 1200px 이하 data URL로 줄여 저장(한 장 약 300KB 이하 목표). */
+const MAX_IMAGES=10;
+let DB_IMAGES=[];
+function normalizeImages(raw){
+ const out=[];
+ for(const item of (Array.isArray(raw)?raw:[]).slice(0,MAX_IMAGES)){
+  const url=typeof item==='string'?item.trim():(item&&typeof item.url==='string'?item.url.trim():'');
+  if(!url)continue;
+  if(!(url.startsWith('data:image/')||/^https?:\/\//.test(url)||/^(assets|content)\//.test(url)))continue;
+  out.push({url,cover:!!(item&&typeof item==='object'&&item.cover===true)});
+ }
+ if(out.length&&!out.some(x=>x.cover))out[0].cover=true;
+ let seen=false;for(const x of out){if(x.cover&&seen)x.cover=false;if(x.cover)seen=true}
+ return out;
+}
+function imagesOf(kind){
+ if(kind==='new')return DB_IMAGES;
+ const c=curCard(); if(!c)return [];
+ if(!Array.isArray(c.images)){
+  /* 기존 단일 사진(image)을 목록으로 승격해 대표로 둔다 */
+  c.images=c.image?[{url:c.image,cover:true}]:[];
+ }
+ c.images=normalizeImages(c.images);
+ return c.images;
+}
+function setImages(kind,imgs){
+ imgs=normalizeImages(imgs);
+ if(kind==='new'){DB_IMAGES=imgs}
+ else{const c=curCard();if(!c)return;c.images=imgs;
+  const cover=imgs.find(x=>x.cover);c.image=cover?cover.url:'';saveDraft()}
+ renderImageManager(kind);
+}
+function renderImageManager(kind){
+ const listEl=$(kind==='new'?'db_images_list':'f_images_list');
+ const stateEl=$(kind==='new'?'db_images_state':'f_images_state');
+ if(!listEl)return;
+ const imgs=imagesOf(kind), ro=isReview()&&kind==='edit';
+ const cover=imgs.find(x=>x.cover);
+ if(stateEl)stateEl.textContent=imgs.length
+  ?('사진 '+imgs.length+'장 · 대표 사진은 '+(imgs.indexOf(cover)+1)+'번째예요. 카드 대표이미지로 보여요.')
+  :'아직 사진이 없어요. 파일이나 주소로 추가해 주세요.';
+ listEl.innerHTML=imgs.map((x,i)=>`
+  <div class="imgitem${x.cover?' cover':''}" draggable="${ro?'false':'true'}" data-kind="${kind}" data-idx="${i}">
+   ${x.cover?'<span class="cover-badge">★ 대표 사진</span>':''}
+   <img src="${esc(x.url)}" alt="${i+1}번째 사진" onerror="this.style.opacity=.3">
+   <div class="imgbtns">
+    <button type="button" class="${x.cover?'iscover':'setcover'}" data-imgact="cover" data-kind="${kind}" data-idx="${i}" ${ro?'disabled':''}>${x.cover?'★ 대표':'대표로 지정'}</button>
+    <button type="button" class="ghost" data-imgact="up" data-kind="${kind}" data-idx="${i}" ${ro||i===0?'disabled':''} aria-label="위로">↑</button>
+    <button type="button" class="ghost" data-imgact="down" data-kind="${kind}" data-idx="${i}" ${ro||i===imgs.length-1?'disabled':''} aria-label="아래로">↓</button>
+    <button type="button" class="ghost" data-imgact="del" data-kind="${kind}" data-idx="${i}" ${ro?'disabled':''}>삭제</button>
+   </div>
+  </div>`).join('');
+}
+function imageAction(kind,act,idx){
+ if(kind==='edit'&&isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}
+ const imgs=imagesOf(kind).slice();
+ if(idx<0||idx>=imgs.length)return;
+ if(act==='cover'){imgs.forEach((x,i)=>x.cover=i===idx);toast('대표 사진으로 지정했어요. 카드 대표이미지로 보여요')}
+ else if(act==='del'){const wasCover=imgs[idx].cover;imgs.splice(idx,1);
+  if(wasCover&&imgs.length)imgs[0].cover=true;toast('사진을 지웠어요')}
+ else if(act==='up'&&idx>0){[imgs[idx-1],imgs[idx]]=[imgs[idx],imgs[idx-1]]}
+ else if(act==='down'&&idx<imgs.length-1){[imgs[idx+1],imgs[idx]]=[imgs[idx],imgs[idx+1]]}
+ else return;
+ setImages(kind,imgs);
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-imgact]');if(!b||b.disabled)return;
+ imageAction(b.dataset.kind,b.dataset.imgact,+b.dataset.idx);
+});
+/* 드래그로 순서 변경 */
+let dragImg=null;
+document.addEventListener('dragstart',e=>{
+ const item=e.target.closest('.imgitem');if(!item)return;
+ dragImg={kind:item.dataset.kind,idx:+item.dataset.idx};item.classList.add('dragging');
+});
+document.addEventListener('dragend',()=>{dragImg=null;
+ document.querySelectorAll('.imgitem').forEach(x=>x.classList.remove('dragging','dragover'))});
+document.addEventListener('dragover',e=>{
+ const item=e.target.closest('.imgitem');if(!item||!dragImg||item.dataset.kind!==dragImg.kind)return;
+ e.preventDefault();item.classList.add('dragover');
+});
+document.addEventListener('dragleave',e=>{
+ const item=e.target.closest('.imgitem');if(item)item.classList.remove('dragover');
+});
+document.addEventListener('drop',e=>{
+ const item=e.target.closest('.imgitem');if(!item||!dragImg||item.dataset.kind!==dragImg.kind)return;
+ e.preventDefault();
+ const from=dragImg.idx,to=+item.dataset.idx,kind=dragImg.kind;dragImg=null;
+ if(from===to){renderImageManager(kind);return}
+ const imgs=imagesOf(kind).slice();const [moved]=imgs.splice(from,1);imgs.splice(to,0,moved);
+ setImages(kind,imgs);toast('사진 순서를 바꿨어요');
+});
+function addImageUrl(kind){
+ if(kind==='edit'&&isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}
+ const input=$(kind==='new'?'db_image_url':'f_image_url');
+ const url=input.value.trim();
+ if(!/^https?:\/\/[^\s<>"']+$/.test(url)){toast('https:// 로 시작하는 사진 주소를 넣어주세요');return}
+ const imgs=imagesOf(kind).slice();
+ if(imgs.length>=MAX_IMAGES){toast('사진은 최대 '+MAX_IMAGES+'장까지예요');return}
+ imgs.push({url,cover:imgs.length===0});
+ input.value='';setImages(kind,imgs);toast('사진을 추가했어요');
+}
+/* 파일 사진: 가로 최대 1200px, 용량이 크면 단계적으로 더 줄인다 */
+function makePhotoData(file){
+ return new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);
+   const render=(maxW,q)=>{
+    const scale=Math.min(1,maxW/img.naturalWidth);
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+    canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+    return canvas.toDataURL('image/jpeg',q);
+   };
+   let out=render(1200,0.82);
+   if(out.length>300000)out=render(1000,0.75);
+   if(out.length>300000)out=render(800,0.7);
+   resolve(out)};
+  img.onerror=reject;img.src=url;
+ });
+}
+function addImageToList(kind,url){
+ const imgs=imagesOf(kind).slice();
+ if(imgs.length>=MAX_IMAGES){toast('사진은 최대 '+MAX_IMAGES+'장이라 넣지 못했어요. 사진을 지우고 다시 첨부해 주세요');return false}
+ imgs.push({url,cover:imgs.length===0});
+ setImages(kind,imgs);return true;
+}
+async function addImageFiles(kind,files){
+ if(kind==='edit'&&isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}
+ const imgs=imagesOf(kind).slice();
+ const room=MAX_IMAGES-imgs.length;
+ if(room<=0){toast('사진은 최대 '+MAX_IMAGES+'장까지예요');return}
+ const picked=[...files].slice(0,room);
+ if(files.length>room)toast('최대 '+MAX_IMAGES+'장이라 앞 '+room+'장만 넣어요');
+ let added=0;
+ for(const f of picked){
+  try{const data=await makePhotoData(f);
+   imgs.push({url:data,cover:imgs.length===0});added++;
+  }catch(_){toast('사진을 읽지 못했어요: '+(f.name||''))}
+ }
+ if(added){setImages(kind,imgs);toast('사진 '+added+'장을 추가했어요. 대표 사진을 확인해 주세요')}
+}
 const safeHref=u=>/^(https?:\/\/|assets\/|content\/)/.test(String(u||''))?u:'';
 function previewHTML(o){
- const img=o.image||o.thumbnail||'';
+ const imgs=normalizeImages(o.images);
+ const cover=imgs.find(x=>x.cover);
+ const img=(cover?cover.url:'')||o.image||o.thumbnail||'';
  return `${img?`<img class="pv-img" src="${esc(img)}" alt="" onerror="this.remove()">`:''}
  ${!img&&o.pdf?'<p><span class="badge">PDF</span></p>':''}
  <p><span class="badge">${esc(o.sec||'')}</span> <span class="badge">${o.allow_zoom?'사진 확대 허용':'사진 확대 안 함'}</span></p>
  <h3>${esc(o.title||'제목 없음')}</h3><p class="pv-body">${esc(o.text||'')}</p>
+ ${imgs.length?`<p><span class="badge">사진 ${imgs.length}장</span></p><div class="pv-gallery">${imgs.map(x=>`<figure>${x.cover?'<span class="cover-badge">★ 대표 사진</span>':''}<img src="${esc(x.url)}" alt="" onerror="this.closest('figure').remove()"></figure>`).join('')}</div>`:''}
  ${safeHref(o.link)?`<a class="btn" href="${esc(o.link)}" target="_blank" rel="noopener noreferrer">${esc(o.link_label||'자세히 보기')} →</a>`:''}
  ${safeHref(o.pdf)?`<p style="margin-top:12px"><a class="btn ghost" href="${esc(o.pdf)}" target="_blank" rel="noopener noreferrer">PDF 새 창으로 열기 →</a></p>`:''}`;
 }
@@ -372,10 +553,10 @@ function openPreview(which){
  let o;
  if(which==='new'){
   o={sec:$('db_section').selectedOptions[0]?.textContent||'',title:$('db_title').value,text:$('db_body').value,
-     image:$('db_image').value.trim(),thumbnail:DB_THUMB,pdf:$('db_pdf').value.trim(),allow_zoom:$('db_zoom').checked};
+     image:'',images:DB_IMAGES,thumbnail:'',pdf:$('db_pdf').value.trim(),allow_zoom:$('db_zoom').checked};
  }else{
   const c=curCard(); if(!c){toast('먼저 글을 골라주세요');return}
-  o={sec:secOf(c),title:c.title,text:c.text,image:c.image,thumbnail:c.thumbnail,pdf:c.pdf,link:c.link,link_label:c.link_label,allow_zoom:c.allow_zoom===true};
+  o={sec:secOf(c),title:c.title,text:c.text,image:c.image,images:imagesOf('edit'),thumbnail:c.thumbnail,pdf:c.pdf,link:c.link,link_label:c.link_label,allow_zoom:c.allow_zoom===true};
  }
  $('pvContent').innerHTML=previewHTML(o);
  $('pvOverlay').classList.add('open');document.body.style.overflow='hidden';
@@ -399,12 +580,17 @@ document.addEventListener('change',e=>{
  if(e.target.id==='f_zoom'){if(isReview())return;const c=curCard();if(!c)return;c.allow_zoom=e.target.checked;saveDraft();toast(e.target.checked?'사진 확대를 허용했어요':'사진 확대를 하지 않아요')}
  if(e.target.id==='f_pdf_file'){if(isReview())return;const f=e.target.files[0];const c=curCard();e.target.value='';if(!f||!c)return;
   $('f_thumb_state').textContent='PDF 첫 페이지 썸네일을 만드는 중…';
-  makePdfThumb(f).then(t=>{c.thumbnail=t;saveDraft();$('f_thumb_state').textContent='대표 썸네일을 만들었어요. 미리보기로 확인해 보세요.';toast('PDF 썸네일을 만들었어요')})
-  .catch(()=>{$('f_thumb_state').textContent='썸네일을 만들지 못했어요. PDF 주소만 넣어도 PDF 표시로 나와요.';toast('썸네일 생성 실패')});return}
- if(e.target.id==='f_photo'){if(isReview())return;const f=e.target.files[0];const c=curCard();if(!f||!c)return;PREV_PHOTO[c.id]=c.image||'';const r=new FileReader();r.onload=()=>{c.image=r.result;saveDraft();renderAll();toast('사진을 바꿨어요')};r.readAsDataURL(f);e.target.value=''}
+  makePdfThumb(f).then(t=>{
+   if(addImageToList('edit',t)){$('f_thumb_state').textContent='PDF 첫 페이지 썸네일을 위 사진 목록에 넣었어요. 목록에서 ★ 대표로 지정할 수 있어요.';toast('PDF 썸네일을 사진 목록에 넣었어요')}
+   else $('f_thumb_state').textContent='사진 목록이 가득 차서 넣지 못했어요.';
+  }).catch(()=>{$('f_thumb_state').textContent='썸네일을 만들지 못했어요. PDF 주소만 넣어도 PDF 표시로 나와요.';toast('썸네일 생성 실패')});return}
+ if(e.target.id==='f_photos'){const files=e.target.files;e.target.value='';const c=curCard();if(!files.length||!c)return;PREV_PHOTO[c.id]=JSON.stringify(imagesOf('edit'));addImageFiles('edit',files)}
+ if(e.target.id==='db_photos'){const files=e.target.files;e.target.value='';if(files.length)addImageFiles('new',files)}
 });
-function revertPhoto(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const c=curCard();if(!c)return;if(!(c.id in PREV_PHOTO)){toast('되돌릴 이전 사진이 없어요');return}c.image=PREV_PHOTO[c.id];delete PREV_PHOTO[c.id];saveDraft();renderAll();toast('이전 사진으로 돌아갔어요')}
-function addCard(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const id='card-'+Date.now();ISSUE.cards.unshift({id,section:'activity',sec:'회원활동',title:'새 글 제목',text:'내용을 써주세요.',link:'',link_label:'',image:'',allow_zoom:false,pdf:'',thumbnail:''});SEL=id;FILTER='전체';saveDraft();fillForm();renderAll();toast('새 글을 만들었어요. 제목부터 바꿔주세요.')}
+function revertPhoto(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const c=curCard();if(!c)return;if(!(c.id in PREV_PHOTO)){toast('되돌릴 이전 사진이 없어요');return}
+ try{setImages('edit',JSON.parse(PREV_PHOTO[c.id]||'[]'))}catch(_){c.image=PREV_PHOTO[c.id];c.images=c.image?[{url:c.image,cover:true}]:[];saveDraft();renderImageManager('edit')}
+ delete PREV_PHOTO[c.id];renderAll();toast('이전 사진으로 돌아갔어요')}
+function addCard(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const id='card-'+Date.now();ISSUE.cards.unshift({id,section:'activity',sec:'회원활동',title:'새 글 제목',text:'내용을 써주세요.',link:'',link_label:'',image:'',images:[],allow_zoom:false,pdf:'',thumbnail:''});SEL=id;FILTER='전체';saveDraft();fillForm();renderAll();toast('새 글을 만들었어요. 제목부터 바꿔주세요.')}
 function deleteCard(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const c=curCard();if(!c)return;if(!confirm('이 글을 지울까요?\n'+(c.title||'')))return;ISSUE.cards=ISSUE.cards.filter(x=>x.id!==SEL);SEL=ISSUE.cards[0]?.id||null;saveDraft();fillForm();renderAll();toast('지웠어요')}
 function downloadIssue(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const blob=new Blob([JSON.stringify(ISSUE,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='issue.json';a.click();URL.revokeObjectURL(a.href);toast('저장 파일을 받았어요')}
 function resetIssue(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}if(!confirm('바꾼 내용을 모두 버리고 처음으로 돌아갈까요?'))return;localStorage.removeItem('momomoIssueDraft');ISSUE=JSON.parse(JSON.stringify(ORIGINAL));SEL=ISSUE.cards[0]?.id||null;PREV_PHOTO={};fillForm();renderAll();toast('처음으로 돌아갔어요')}
@@ -431,8 +617,8 @@ function updCheck(){const n=chks.filter(c=>c.checked).length,p=chks.length?Math.
 
 /* ---- 새 글 올리기 (DB, POST /api/posts) ---- */
 function dbTokenState(){const el=$('dbTokenStatus');if(el)el.textContent=localStorage.getItem('momomoAdminToken')?'🔑 글쓰기 열쇠: 등록됨 (값은 보이지 않아요)':'🔑 글쓰기 열쇠: 아직 등록 안 됨'}
-function saveDbToken(){const v=$('dbToken').value.trim();if(!v){toast('열쇠를 붙여넣어 주세요');return}localStorage.setItem('momomoAdminToken',v);$('dbToken').value='';dbTokenState();toast('열쇠를 이 브라우저에 저장했어요')}
-function clearDbToken(){localStorage.removeItem('momomoAdminToken');$('dbToken').value='';dbTokenState();toast('열쇠를 지웠어요')}
+function saveDbToken(){const v=$('dbToken').value.trim();if(!v){toast('열쇠를 붙여넣어 주세요');return}localStorage.setItem('momomoAdminToken',v);$('dbToken').value='';dbTokenState();renderImageManager('new');toast('열쇠를 이 브라우저에 저장했어요')}
+function clearDbToken(){localStorage.removeItem('momomoAdminToken');$('dbToken').value='';dbTokenState();renderImageManager('new');toast('열쇠를 지웠어요')}
 async function submitDbPost(){
  if(isReview()){toast('검수 역할은 글을 올릴 수 없어요');return}
  const title=$('db_title').value.trim(),body=$('db_body').value.trim();
@@ -447,14 +633,15 @@ async function submitDbPost(){
  try{
   const r=await fetch('api/posts',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Token':token},
    body:JSON.stringify({title,body,section:$('db_section').value,status,
-    image_url:$('db_image').value.trim()||null,pdf_url:$('db_pdf').value.trim()||null,
-    thumbnail_url:DB_THUMB||null,allow_zoom:$('db_zoom').checked})});
+    image_url:null,pdf_url:$('db_pdf').value.trim()||null,
+    thumbnail_url:null,allow_zoom:$('db_zoom').checked,
+    images:normalizeImages(DB_IMAGES)})});
   const data=await r.json().catch(()=>null);
   if(r.ok&&data&&data.ok){
-   $('db_title').value='';$('db_body').value='';$('db_image').value='';$('db_pdf').value='';$('db_zoom').checked=false;DB_THUMB='';
-   $('db_thumb_state').textContent='PDF를 고르면 첫 페이지를 확대하지 않은 썸네일로 만들어 대표이미지로 써요. PDF 자체는 주소 칸에 올린 링크로 연결해 주세요.';
+   $('db_title').value='';$('db_body').value='';$('db_pdf').value='';$('db_zoom').checked=false;DB_IMAGES=[];renderImageManager('new');
+   $('db_thumb_state').textContent='아직 첨부한 PDF가 없어요.';
    $('dbPostState').textContent=(status==='public'?'저장됐어요. 공개 매거진에 새 글로 보여요.':'저장됐어요. 지금 상태에서는 공개 매거진에 보이지 않아요.')
-    +(data.warning?' 다만 확대·썸네일 설정은 DB SQL(zoom_thumbnail.sql) 실행 후부터 반영돼요.':'');
+    +(data.warning==='images_sql_not_applied'?' 다만 사진 여러 장은 DB SQL(images.sql) 실행 후부터 저장돼요. 대표 사진은 반영됐어요.':data.warning?' 다만 확대·썸네일 설정은 DB SQL(zoom_thumbnail.sql) 실행 후부터 반영돼요.':'');
    toast('새 글을 저장했어요');
   }else if(r.status===401){
    $('dbPostState').textContent='열쇠가 맞지 않아요. 열쇠를 지우고 다시 등록해 주세요.';toast('열쇠가 맞지 않아요');
@@ -465,8 +652,7 @@ async function submitDbPost(){
   $('dbPostState').textContent='서버에 연결하지 못했어요. Vercel 주소에서 열었는지 확인해 주세요.';toast('연결하지 못했어요');
  }finally{btn.disabled=false}
 }
-/* ---- PDF 첫 페이지 썸네일 / 사진 썸네일 ---- */
-let DB_THUMB='';
+/* ---- PDF 첫 페이지 썸네일 (사진 목록으로 넘김) ---- */
 let pdfJsPromise=null;
 function loadPdfJs(){
  if(pdfJsPromise)return pdfJsPromise;
@@ -492,28 +678,15 @@ async function makePdfThumb(file){
  await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
  return canvas.toDataURL('image/jpeg',0.82);
 }
-function makeImageThumb(file){
- return new Promise((resolve,reject)=>{
-  const url=URL.createObjectURL(file),img=new Image();
-  img.onload=()=>{URL.revokeObjectURL(url);
-   const scale=Math.min(1,800/img.naturalWidth);
-   const canvas=document.createElement('canvas');
-   canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);
-   canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
-   resolve(canvas.toDataURL('image/jpeg',0.82))};
-  img.onerror=reject;img.src=url;
- });
-}
 document.addEventListener('change',e=>{
  if(e.target.id==='db_pdf_file'){const f=e.target.files[0];e.target.value='';if(!f)return;
   $('db_thumb_state').textContent='PDF 첫 페이지 썸네일을 만드는 중…';
-  makePdfThumb(f).then(t=>{DB_THUMB=t;$('db_thumb_state').textContent='대표 썸네일을 만들었어요. 미리보기로 확인해 보세요.';toast('PDF 썸네일을 만들었어요')})
-  .catch(()=>{$('db_thumb_state').textContent='썸네일을 만들지 못했어요. PDF 주소만 넣어도 PDF 표시로 나와요.';toast('썸네일 생성 실패')});}
- if(e.target.id==='db_photo_file'){const f=e.target.files[0];e.target.value='';if(!f)return;
-  makeImageThumb(f).then(t=>{DB_THUMB=t;$('db_thumb_state').textContent='사진 썸네일을 만들었어요. 미리보기로 확인해 보세요.';toast('사진 썸네일을 만들었어요')})
-  .catch(()=>toast('사진을 읽지 못했어요'));}
+  makePdfThumb(f).then(t=>{
+   if(addImageToList('new',t)){$('db_thumb_state').textContent='PDF 첫 페이지 썸네일을 위 사진 목록에 넣었어요. 목록에서 ★ 대표로 지정할 수 있어요.';toast('PDF 썸네일을 사진 목록에 넣었어요')}
+   else $('db_thumb_state').textContent='사진 목록이 가득 차서 넣지 못했어요.';
+  }).catch(()=>{$('db_thumb_state').textContent='썸네일을 만들지 못했어요. PDF 주소만 넣어도 PDF 표시로 나와요.';toast('썸네일 생성 실패')});}
 });
-dbTokenState();
+dbTokenState();renderImageManager('new');
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='uid'||e.target.id==='upw'))login()});
 
 /* ---- 관리자 열쇠 DB 관리 (총괄관리자 전용) ---- */
@@ -530,7 +703,7 @@ async function changeAdminKey(){if(!keyGuard())return;const cur=$('keyCurrent').
  if(n1!==n2){$('keyState').textContent='새 열쇠 확인이 일치하지 않아요.';return}
  try{const r=await fetch('api/admin-key',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Token':cur},body:JSON.stringify({new_key:n1})});
   const d=await r.json().catch(()=>({}));
-  if(r.ok){localStorage.setItem('momomoAdminToken',n1);$('keyCurrent').value='';$('keyNew').value='';$('keyNew2').value='';dbTokenState();
+  if(r.ok){localStorage.setItem('momomoAdminToken',n1);$('keyCurrent').value='';$('keyNew').value='';$('keyNew2').value='';dbTokenState();renderImageManager('new');
    $('keyDbStatus').textContent='🔐 DB 열쇠: 등록됨 (DB 열쇠만 통해요)';$('keyState').textContent='열쇠가 DB에 저장됐고, 이 브라우저의 글쓰기 열쇠도 새 값으로 바뀌었어요.';toast('열쇠를 바꿨어요')}
   else $('keyState').textContent=d.message||'저장에 실패했어요.'}catch(_){$('keyState').textContent='연결에 실패했어요. Vercel 주소에서 열어주세요.'}}
 </script></body></html>

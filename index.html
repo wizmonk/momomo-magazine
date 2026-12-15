@@ -241,6 +241,14 @@ footer .logo{font-family:var(--serif);color:#fff;font-size:34px;font-weight:900;
 .plate-pdf .pdf-badge{display:inline-block;border:2px solid var(--red);color:var(--red);border-radius:4px;
   padding:2px 8px;font-weight:900;letter-spacing:.14em;font-size:12px;margin-bottom:8px}
 img.zoomable{cursor:zoom-in}
+.plate .photo-count{position:absolute;right:12px;bottom:12px;z-index:3;background:rgba(20,18,16,.78);
+  color:#fff;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:800;letter-spacing:.04em}
+.rich .detail-gallery{margin:16px 0}
+.rich .detail-gallery h4{margin-top:0}
+.rich figure{position:relative}
+.rich figure .cover-badge{position:absolute;top:10px;left:10px;z-index:2;background:var(--red);color:#fff;
+  border-radius:999px;padding:4px 12px;font-size:12px;font-weight:900;letter-spacing:.06em;
+  box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .rich figure img.nozoom{cursor:default}
 /* 사진 확대 라이트박스 (확대 허용 콘텐츠만) */
 .lightbox{position:fixed;inset:0;z-index:200;background:rgba(10,8,7,.94);display:none;
@@ -513,6 +521,40 @@ function mediaHTML(url,label,allowZoom){
     return `<div class="pdf-embed"><iframe src="${escHtml(url)}#view=FitH" title="${escHtml(label||"PDF 미리보기")}" loading="lazy"></iframe><div class="pdf-bar"><span>${escHtml(label||"PDF 문서")}</span>${anchorHTML(url,"새 창에서 PDF 열기")}</div></div>`;
   return "";
 }
+/* 사진 여러 장(images): [{url,cover}] 정규화. 대표(cover) 1장이 카드 대표이미지. */
+function normalizeCardImages(raw){
+  if(!Array.isArray(raw)) return [];
+  const out=[];
+  for(const item of raw.slice(0,10)){
+    const url=typeof item==="string"?item.trim():(item&&typeof item.url==="string"?item.url.trim():"");
+    if(!url) continue;
+    if(!(url.startsWith("data:image/")||isSafeUrl(url))) continue;
+    out.push({url,cover:!!(item&&typeof item==="object"&&item.cover===true)});
+  }
+  if(out.length&&!out.some(x=>x.cover)) out[0].cover=true;
+  let seen=false; for(const x of out){ if(x.cover&&seen) x.cover=false; if(x.cover) seen=true; }
+  return out;
+}
+function coverOf(c){
+  const imgs=normalizeCardImages(c.images);
+  const cover=imgs.find(x=>x.cover);
+  return cover?cover.url:"";
+}
+/* 상세 사진 갤러리: 순서대로, 대표 사진에는 ★ 대표 표시. 확대는 allowZoom일 때만. */
+function detailGalleryHTML(c){
+  const imgs=normalizeCardImages(c.images);
+  if(!imgs.length) return "";
+  const text=String(c.text||"");
+  const items=imgs.filter(x=>!text.includes(x.url)); /* 본문에 이미 있는 사진은 중복 표시 안 함 */
+  if(!items.length) return "";
+  const fig=x=>{
+    const zoom=c.allowZoom===true;
+    const img=`<img src="${escHtml(x.url)}" alt="${escHtml(c.title||"사진")}" loading="lazy" decoding="async" class="${zoom?"zoomable":"nozoom"}"${zoom?` data-zoom="${escHtml(x.url)}"`:""} onerror="this.closest('figure').remove()">`;
+    return `<figure>${x.cover?'<span class="cover-badge">★ 대표 사진</span>':""}${img}<figcaption><span>${x.cover?"대표 사진":"사진"}</span>${zoom?"<span>눌러서 확대</span>":""}</figcaption></figure>`;
+  };
+  return `<div class="detail-gallery"><h4>사진 ${imgs.length}장</h4>`+
+    (items.length>1?`<div class="media-grid">${items.map(fig).join("")}</div>`:items.map(fig).join(""))+"</div>";
+}
 /* 본문 렌더: 문단/목록/링크 목록/이미지·PDF 인라인. 원문은 전부 이스케이프한다. */
 function renderRichText(text,allowZoom){
   const lines=String(text||"").split("\n");
@@ -577,16 +619,19 @@ function plateImgError(img){
   p.className="plate plate-text";
 }
 function plateInner(c){
-  const src=c.image||c.photo||c.thumbnail||"";
-  const isThumb=!c.image&&!c.photo&&!!c.thumbnail;
+  const cover=coverOf(c);
+  const src=cover||c.image||c.photo||c.thumbnail||"";
+  const isThumb=!cover&&!c.image&&!c.photo&&!!c.thumbnail;
+  const photoCount=normalizeCardImages(c.images).length;
   const tag=escHtml(c.tag||c.sec||""), big=escHtml(c.big||c.title||"");
   /* PDF 썸네일은 확대·크롭 없이 contain으로 원본 비율 그대로 */
   const img=src?`<img class="plate-img${isThumb?" thumb":""}" src="${escHtml(src)}" alt="${escHtml(c.credit||c.title||"")}" loading="lazy" decoding="async" onerror="plateImgError(this)">`:"";
   const badge=(!src&&c.pdf)?`<span class="pdf-badge">PDF</span>`:"";
-  return `${img}<span>${badge}<span class="tag">${tag}</span><span class="big">${big}</span></span>`;
+  const count=photoCount>1?`<span class="photo-count">사진 ${photoCount}장</span>`:"";
+  return `${img}${count}<span>${badge}<span class="tag">${tag}</span><span class="big">${big}</span></span>`;
 }
 function plateHTML(c){
-  const src=c.image||c.photo||c.thumbnail;
+  const src=coverOf(c)||c.image||c.photo||c.thumbnail;
   if(src) return `<span class="plate ${escHtml(c.plate||"p-ink")}">${plateInner(c)}</span>`;
   if(c.pdf) return `<span class="plate plate-pdf">${plateInner(c)}</span>`;
   return `<span class="plate plate-text">${plateInner(c)}</span>`;
@@ -606,7 +651,7 @@ function excerptOf(c){
   return first.replace(URL_RE,"").replace(/\s+/g," ").trim().slice(0,86);
 }
 function cardHTML(c){
-  const hasImg=!!(c.image||c.photo||c.thumbnail||c.pdf);
+  const hasImg=!!(coverOf(c)||c.image||c.photo||c.thumbnail||c.pdf);
   return `<article class="card" data-card="${escHtml(c.id)}" tabindex="0" role="button" aria-label="${escHtml(c.title||"")}">
     ${plateHTML(c)}
     <span class="body" style="display:block">${hasImg?`<h3>${escHtml(c.title||"")}</h3>`:""}
@@ -776,13 +821,16 @@ function postToCard(post,i){
   const plates=["p-red","p-ink","p-gold","p-wine","p-slate","p-cream"]; /* 이미지 뒤 배경용 */
   const d=post.created_at?new Date(post.created_at):null;
   const dateStr=d&&!isNaN(d)?d.getFullYear()+"."+String(d.getMonth()+1).padStart(2,"0")+"."+String(d.getDate()).padStart(2,"0"):"";
+  const images=normalizeCardImages(post.images);
+  const cover=images.find(x=>x.cover);
   return {id:"db-"+post.id,section:post.section,sec:m.sec,grid:m.grid,
-    plate:(post.image_url||post.thumbnail_url)?plates[i%plates.length]:"",tag:m.sec,big:post.title||"",
+    plate:(cover||post.image_url||post.thumbnail_url)?plates[i%plates.length]:"",tag:m.sec,big:post.title||"",
     title:post.title||"",text:post.body||"",
     /* 일정 카드는 날짜로 마감 판정을 하므로 작성일을 foot에 넣지 않는다 */
     foot:m.grid==="grid-schedule"?(post.author_name||"새 소식"):dateStr,
     state:"새 글",status:post.status||"",meta:post.author_name||"모모모",
-    image:post.image_url||"",credit:post.author_name||"",
+    /* 카드 대표이미지 = 대표로 지정한 사진 */
+    image:(cover?cover.url:"")||post.image_url||"",images,credit:post.author_name||"",
     allowZoom:post.allow_zoom===true, /* 기본 확대 안 함 */
     thumbnail:post.thumbnail_url||"",pdf:post.pdf_url||""};
 }
@@ -814,14 +862,15 @@ function closeCard(){overlay.classList.remove("open");document.body.style.overfl
 function render(){
   const c=CARDS.find(x=>x.id===order[current]); if(!c) return;
   const sp=document.getElementById("sheetPlate");
-  const src=c.image||c.photo||c.thumbnail||"";
+  const coverSrc=coverOf(c);
+  const src=coverSrc||c.image||c.photo||c.thumbnail||"";
   sp.querySelectorAll("img.plate-img").forEach(i=>i.remove());
   if(src){
     sp.className="plate "+(c.plate||"p-ink");
     const im=document.createElement("img");
-    im.className="plate-img"+((!c.image&&!c.photo)?" thumb":""); /* 썸네일은 확대·크롭 없이 */
+    im.className="plate-img"+((!coverSrc&&!c.image&&!c.photo)?" thumb":""); /* 썸네일은 확대·크롭 없이 */
     im.src=src;im.alt=c.credit||c.title||"";
-    if(c.allowZoom&&(c.image||c.photo)){im.classList.add("zoomable");im.dataset.zoom=c.image||c.photo;im.title="눌러서 확대";}
+    if(c.allowZoom&&(coverSrc||c.image||c.photo)){im.classList.add("zoomable");im.dataset.zoom=coverSrc||c.image||c.photo;im.title="눌러서 확대";}
     im.onerror=()=>plateImgError(im);sp.prepend(im);
   }else{
     sp.className="plate plate-hidden"; /* 이미지 없으면 상단 타이틀 이미지 영역 자체를 표시하지 않음 */
@@ -830,7 +879,7 @@ function render(){
   document.getElementById("sheetBig").textContent=c.big||c.title||"";
   document.getElementById("sheetKicker").textContent=(c.sec||"")+(c.state?" · "+c.state:"");
   document.getElementById("sheetTitle").textContent=c.title||"";
-  let bodyHtml=renderRichText(c.text||"",c.allowZoom===true);
+  let bodyHtml=renderRichText(c.text||"",c.allowZoom===true)+detailGalleryHTML(c);
   if(c.link&&isSafeUrl(c.link)&&!String(c.text||"").includes(c.link))
     bodyHtml+=renderRichText(`${c.link_label||"자세히 보기"}: ${c.link}`,c.allowZoom===true);
   if(c.pdf&&isSafeUrl(c.pdf)&&!String(c.text||"").includes(c.pdf))
