@@ -9,7 +9,7 @@ button.ghost,.btn.ghost{background:#3a272f}input,select{padding:10px;border-radi
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.item{background:#2e2027;border-radius:12px;padding:14px}
 .badge{display:inline-block;padding:3px 8px;border-radius:99px;background:#5c0a1e;font-size:12px}table{width:100%;border-collapse:collapse}td,th{padding:9px;border-bottom:1px solid #4a2b36;text-align:left}
 code{background:#100b0e;padding:10px;display:block;border-radius:10px;overflow:auto;white-space:pre-wrap}.note{color:#d8b7c1;font-size:14px}
-label{display:flex;gap:8px;align-items:center;margin:8px 0}label input{width:auto}
+label{display:flex;gap:8px;align-items:center;margin:8px 0}label input{width:auto}textarea{padding:10px;border-radius:10px;border:1px solid #5a3a45;background:#171114;color:#fff;width:100%;min-height:130px;font:inherit}.item.sel{outline:2px solid #c8102e}.item{cursor:pointer}.preview img{width:100%;max-height:320px;object-fit:cover;border-radius:12px}.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .hidden{display:none!important}.slotimg{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:linear-gradient(160deg,#c8102e,#2a0a14)}.progress{height:12px;background:#3a272f;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:#c8102e;width:0;transition:.3s}
 @media(max-width:640px){h1{font-size:24px}.wrap{padding:12px}}
 </style></head><body>
@@ -26,6 +26,18 @@ label{display:flex;gap:8px;align-items:center;margin:8px 0}label input{width:aut
 
 <div id="tools" class="hidden"><section class="card"><h2>콘텐츠 상태 보드</h2><p class="note" id="issueMeta">불러오는 중…</p>
 <div class="grid" id="board"></div><h3>카드 목록</h3><div class="grid" id="cards"></div></section>
+
+<section class="card" id="editor"><h2>콘텐츠 수정</h2><p class="note">카드 목록에서 카드를 누르면 아래 폼에서 수정할 수 있습니다. 수정 내용은 이 브라우저(localStorage)에 저장되고 미리보기에 반영됩니다. 공개 반영은 issue.json을 내려받아 저장소의 content/current/issue.json을 교체하세요.</p>
+<div class="row"><button onclick="addCard()">새 카드 추가</button><button class="ghost" onclick="downloadIssue()">issue.json 다운로드</button><button class="ghost" onclick="resetIssue()">원래대로 되돌리기</button><span class="note" id="editState"></span></div>
+<div class="grid"><div>
+<label>제목 <input id="f_title"></label>
+<label>섹션 <input id="f_section" list="sections"><datalist id="sections"><option value="activity"><option value="gallery"><option value="회원현황"><option value="일정안내"><option value="구인"><option value="회원활동"><option value="갤러리"><option value="투고란"></datalist></label>
+<label>본문 <textarea id="f_text"></textarea></label>
+<label>링크 <input id="f_link" placeholder="https://..."></label>
+<label>링크 라벨 <input id="f_link_label"></label>
+<label>이미지 경로 <input id="f_image" placeholder="assets/photos/web/..."></label>
+<div class="row"><button class="ghost" onclick="deleteCard()">선택 카드 삭제</button></div>
+</div><div class="item preview"><span class="badge">미리보기</span><div id="preview"></div></div></div></section>
 
 <section class="card"><h2>사진 슬롯 교체</h2><p class="note">웹용 assets/photos/web/&lt;slot&gt;.jpg · 원본 assets/photos/originals/&lt;slot&gt;.jpg</p><div class="grid" id="slots"></div></section>
 
@@ -53,15 +65,35 @@ function logout(){sessionStorage.removeItem('momomoAdmin');$('tools').classList.
 if(sessionStorage.getItem('momomoAdmin')==='1'){showTools();$('loginState').textContent='총괄관리자로 로그인됨'}
 function renderRole(){const r=$('role').value;$('loginState').textContent='현재 역할: '+r+(r==='총괄관리자'?' · 전 권한':' · 제한 권한 (시안)')}
 function copyCmd(id){navigator.clipboard&&navigator.clipboard.writeText($(id).textContent)}
-fetch('content/current/issue.json').then(r=>r.json()).then(d=>{
- $('issueMeta').textContent=(d.issue_label||'')+' · '+(d.theme||'')+' · '+(d.publish_at||'')+' · '+(d.updated_from||'');
+let ISSUE=null, ORIGINAL=null, SEL=null;
+const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+function saveDraft(){localStorage.setItem('momomoIssueDraft',JSON.stringify(ISSUE));$('editState').textContent='수정본 저장됨 '+new Date().toLocaleTimeString('ko-KR')}
+function curCard(){return (ISSUE.cards||[]).find(c=>c.id===SEL)}
+function renderAll(){
+ $('issueMeta').textContent=(ISSUE.issue_label||'')+' · '+(ISSUE.theme||'')+' · '+(ISSUE.publish_at||'')+' · '+(ISSUE.updated_from||'');
  const states=['초안','검수','공개','보관'];
  const saved=JSON.parse(localStorage.getItem('momomoCardStates')||'{}');
  const stateOf=c=>saved[c.id]||'공개';
- const renderBoard=()=>{$('board').innerHTML=states.map(s=>`<div class="item"><b>${s}</b><p>${(d.cards||[]).filter(c=>stateOf(c)===s).length}개 카드</p></div>`).join('')};
- renderBoard();
- $('cards').innerHTML=(d.cards||[]).map(c=>`<div class="item"><span class="badge">${c.sec||''}</span> ${c.link?'<span class="badge">링크 있음</span>':''}<h3>${c.title||''}</h3><p class="note">${c.state||''} ${c.foot||''}</p><label>상태 <select data-card="${c.id}" class="stateSel">${states.map(s=>`<option ${stateOf(c)===s?'selected':''}>${s}</option>`).join('')}</select></label>${c.link?`<a class="btn ghost" href="${c.link}" target="_blank" rel="noopener">${c.link_label||'링크 열기'}</a>`:''}</div>`).join('');
- document.querySelectorAll('.stateSel').forEach(sel=>sel.onchange=()=>{saved[sel.dataset.card]=sel.value;localStorage.setItem('momomoCardStates',JSON.stringify(saved));renderBoard()});
+ $('board').innerHTML=states.map(s=>`<div class="item"><b>${s}</b><p>${(ISSUE.cards||[]).filter(c=>stateOf(c)===s).length}개 카드</p></div>`).join('');
+ $('cards').innerHTML=(ISSUE.cards||[]).map(c=>`<div class="item ${c.id===SEL?'sel':''}" data-select="${esc(c.id)}"><span class="badge">${esc(c.section||c.sec||'')}</span> ${c.link?'<span class="badge">링크 있음</span>':''}<h3>${esc(c.title||'')}</h3><p class="note">${esc(c.state||'')} ${esc(c.foot||c.meta||'')}</p><label>상태 <select data-card="${esc(c.id)}" class="stateSel">${states.map(s=>`<option ${stateOf(c)===s?'selected':''}>${s}</option>`).join('')}</select></label>${c.link?`<a class="btn ghost" href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.link_label||'링크 열기')}</a>`:''}</div>`).join('');
+ document.querySelectorAll('[data-select]').forEach(el=>el.onclick=e=>{if(e.target.closest('select,a,label'))return;selectCard(el.dataset.select)});
+ document.querySelectorAll('.stateSel').forEach(sel=>sel.onchange=()=>{saved[sel.dataset.card]=sel.value;localStorage.setItem('momomoCardStates',JSON.stringify(saved));renderAll()});
+ renderPreview();
+}
+function fillForm(){const c=curCard()||{};$('f_title').value=c.title||'';$('f_section').value=c.section||c.sec||'';$('f_text').value=c.text||'';$('f_link').value=c.link||'';$('f_link_label').value=c.link_label||'';$('f_image').value=c.image||c.photo||''}
+function renderPreview(){const c=curCard();if(!c){$('preview').innerHTML='<p class="note">선택된 카드가 없습니다.</p>';return}
+ $('preview').innerHTML=`${c.image?`<img src="${esc(c.image)}" alt="" onerror="this.remove()">`:''}<span class="badge">${esc(c.section||c.sec||'')}</span><h3>${esc(c.title||'')}</h3><p style="white-space:pre-wrap">${esc(c.text||'')}</p>${c.link?`<a class="btn" href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.link_label||'자세히 보기')} →</a>`:''}`}
+function selectCard(id){SEL=id;fillForm();renderAll();document.getElementById('editor').scrollIntoView({behavior:'smooth',block:'start'})}
+['f_title','f_section','f_text','f_link','f_link_label','f_image'].forEach(id=>{document.addEventListener('input',e=>{if(e.target.id!==id)return;const c=curCard();if(!c)return;const map={f_title:'title',f_section:'section',f_text:'text',f_link:'link',f_link_label:'link_label',f_image:'image'};c[map[id]]=e.target.value;if(id==='f_section')c.sec=e.target.value;saveDraft();renderAll()})});
+function addCard(){const id='card-'+Date.now();ISSUE.cards.unshift({id,section:'activity',sec:'회원활동',title:'새 카드 제목',text:'본문을 입력하세요.',link:'',link_label:'',image:''});SEL=id;saveDraft();fillForm();renderAll()}
+function deleteCard(){const c=curCard();if(!c)return;if(!confirm('이 카드를 삭제할까요?\n'+(c.title||c.id)))return;ISSUE.cards=ISSUE.cards.filter(x=>x.id!==SEL);SEL=ISSUE.cards[0]?.id||null;saveDraft();fillForm();renderAll()}
+function downloadIssue(){const blob=new Blob([JSON.stringify(ISSUE,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='issue.json';a.click();URL.revokeObjectURL(a.href)}
+function resetIssue(){if(!confirm('수정본을 버리고 원래 issue.json으로 되돌릴까요?'))return;localStorage.removeItem('momomoIssueDraft');ISSUE=JSON.parse(JSON.stringify(ORIGINAL));SEL=ISSUE.cards[0]?.id||null;$('editState').textContent='원래대로 되돌림';fillForm();renderAll()}
+fetch('content/current/issue.json').then(r=>r.json()).then(d=>{
+ ORIGINAL=d;const draft=localStorage.getItem('momomoIssueDraft');
+ ISSUE=draft?JSON.parse(draft):JSON.parse(JSON.stringify(d));
+ if(draft)$('editState').textContent='저장된 수정본 불러옴';
+ SEL=ISSUE.cards?.[0]?.id||null;fillForm();renderAll();
 }).catch(()=>{$('issueMeta').textContent='issue.json을 불러오지 못했습니다. 로컬 서버에서 열어주세요.'});
 fetch('assets/photos/slots.json').then(r=>r.json()).then(d=>{
  $('slots').innerHTML=(d.slots||[]).map(s=>`<div class="item"><img class="slotimg" src="${s.web}" alt="${s.label}" onerror="this.remove()"><b>${s.label}</b><p class="note">${s.web}<br>원본 ${s.original}<br>비율 ${s.ratio}</p><label><input type="checkbox" ${s.consent?'checked':''}> 모델·촬영자 동의 확인</label><span class="badge">${s.consent?'교체 가능':'동의 대기 / 플레이스홀더'}</span></div>`).join('');
