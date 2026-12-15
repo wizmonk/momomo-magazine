@@ -104,6 +104,27 @@ body.role-review .readonly-note{display:block}
 <div class="row hidden" id="retryRow"><button class="ghost" onclick="retryPublish()">🔁 공개 반영 다시 시도</button></div>
 </div></div>
 
+
+<div class="acc" id="acc-dbpost">
+<button onclick="toggleAcc('acc-dbpost')"><span>🆕 새 글 올리기 (DB)<small>제목과 내용을 써서 바로 저장해요. 공개로 올리면 매거진에 보여요</small></span><span>⌄</span></button>
+<div class="body">
+<p class="help">여기서 쓴 글은 DB에 저장돼요. 상태를 <b>공개</b>로 골라 저장하면 공개 매거진 해당 종류에 새 글로 보이고, 초안·검수·비공개는 보이지 않아요.</p>
+<label class="biglabel">제목</label><p class="help">예: 팝콘의 촬영 후기</p><input id="db_title" maxlength="200">
+<label class="biglabel">종류</label><p class="help">이 글이 어디에 보일지 골라주세요.</p>
+<select id="db_section"><option value="activity">회원활동</option><option value="schedule">일정안내</option><option value="jobs">구인</option><option value="gallery">갤러리</option><option value="submit">투고란</option><option value="members">회원현황</option></select>
+<label class="biglabel">내용</label><p class="help">읽는 사람이 볼 글을 써주세요.</p><textarea id="db_body" maxlength="10000"></textarea>
+<label class="biglabel">지금 상태</label>
+<select id="db_status"><option value="draft">초안 (안 보임)</option><option value="review">검수 (안 보임)</option><option value="public">공개 (매거진에 보임)</option><option value="private">비공개 (안 보임)</option></select>
+<details style="margin-top:18px"><summary style="font-weight:800;cursor:pointer">🔑 글쓰기 열쇠 (한 번만 등록)</summary>
+<p class="help">글을 저장하려면 관리자 열쇠가 필요해요. 열쇠는 <b>이 브라우저에만</b> 저장되고 화면에 다시 보이지 않아요. 공용 컴퓨터에서는 등록하지 마세요.</p>
+<div class="statusbox" id="dbTokenStatus">열쇠 상태 확인 중…</div>
+<input id="dbToken" type="password" placeholder="관리자 열쇠를 붙여넣으세요" autocomplete="off">
+<div class="row"><button class="ghost" onclick="saveDbToken()">열쇠 저장</button><button class="ghost" onclick="clearDbToken()">열쇠 지우기</button></div>
+</details>
+<div class="row"><button class="big" id="btnDbPost" onclick="submitDbPost()">💾 새 글 저장하기</button></div>
+<p class="note" id="dbPostState"></p>
+</div></div>
+
 <div class="acc" id="acc-photo">
 <button onclick="toggleAcc('acc-photo')"><span>🖼️ 대표 사진 바꾸기<small>표지와 갤러리 사진을 올려서 바꿔요</small></span><span>⌄</span></button>
 <div class="body"><p class="help">바꾸고 싶은 사진 아래 <b>사진 파일 고르기</b>를 눌러주세요. 마음에 안 들면 <b>이전 사진으로 되돌리기</b>를 누르면 돼요. 사진 속 모델과 촬영자 동의는 꼭 확인해 주세요.</p>
@@ -170,7 +191,7 @@ python3 tools/publish_issue.py</code>
 const $=id=>document.getElementById(id);
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)}
 async function login(){const v=$('uid').value.trim()+':'+$('upw').value.trim();const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');if(h==='3c6a726c8ab3823246cf4402ccc8a772ab8b033e272c630d02161be22f797b7d'){$('loginState').textContent='총괄관리자로 로그인됐어요.';$('role').value='총괄관리자';sessionStorage.setItem('momomoAdmin','1');showTools();toast('로그인됐어요')}else{$('loginState').textContent='아이디나 비밀번호가 맞지 않아요. 다시 확인해 주세요.'}}
-const ROLE_MENUS={'총괄관리자':['acc-edit','acc-photo','acc-publish','acc-help'],'발행인':['acc-edit','acc-publish','acc-help'],'편집':['acc-edit','acc-help'],'사진':['acc-photo','acc-help'],'검수':['acc-edit','acc-help']};
+const ROLE_MENUS={'총괄관리자':['acc-edit','acc-dbpost','acc-photo','acc-publish','acc-help'],'발행인':['acc-edit','acc-dbpost','acc-publish','acc-help'],'편집':['acc-edit','acc-dbpost','acc-help'],'사진':['acc-photo','acc-help'],'검수':['acc-edit','acc-help']};
 const ROLE_NOTES={'총괄관리자':'모든 메뉴를 쓸 수 있어요.','발행인':'글과 사진 바꾸기, 발행 준비 메뉴를 쓸 수 있어요.','편집':'글과 사진 바꾸기 메뉴를 쓸 수 있어요.','사진':'대표 사진 바꾸기 메뉴를 쓸 수 있어요.','검수':'글을 읽고 상태만 바꿀 수 있어요.'};
 function showTools(){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');applyRole()}
 function logout(){sessionStorage.removeItem('momomoAdmin');$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('loginState').textContent='로그아웃됐어요.';$('upw').value=''}
@@ -321,5 +342,39 @@ function changeSlot(slot,input){const f=input.files[0];if(!f)return;const img=$(
 function revertSlot(slot,orig){const img=$('slotimg-'+slot);img.src=SLOT_PREV[slot]||orig;img.style.display='block';const saved=JSON.parse(localStorage.getItem('momomoSlotPhotos')||'{}');delete saved[slot];localStorage.setItem('momomoSlotPhotos',JSON.stringify(saved));toast('이전 사진으로 돌아갔어요')}
 const chks=[...document.querySelectorAll('.chkbox')];const savedChk=JSON.parse(localStorage.getItem('momomoChecklist')||'[]');chks.forEach((c,i)=>{c.checked=!!savedChk[i];c.onchange=()=>{localStorage.setItem('momomoChecklist',JSON.stringify(chks.map(x=>x.checked)));updCheck()}});
 function updCheck(){const n=chks.filter(c=>c.checked).length,p=chks.length?Math.round(n/chks.length*100):0;$('checkProgress').textContent=`진행률 ${p}% (${n}/${chks.length} 완료)`;$('checkBar').style.width=p+'%'}updCheck();
+
+/* ---- 새 글 올리기 (DB, POST /api/posts) ---- */
+function dbTokenState(){const el=$('dbTokenStatus');if(el)el.textContent=localStorage.getItem('momomoAdminToken')?'🔑 글쓰기 열쇠: 등록됨 (값은 보이지 않아요)':'🔑 글쓰기 열쇠: 아직 등록 안 됨'}
+function saveDbToken(){const v=$('dbToken').value.trim();if(!v){toast('열쇠를 붙여넣어 주세요');return}localStorage.setItem('momomoAdminToken',v);$('dbToken').value='';dbTokenState();toast('열쇠를 이 브라우저에 저장했어요')}
+function clearDbToken(){localStorage.removeItem('momomoAdminToken');$('dbToken').value='';dbTokenState();toast('열쇠를 지웠어요')}
+async function submitDbPost(){
+ if(isReview()){toast('검수 역할은 글을 올릴 수 없어요');return}
+ const title=$('db_title').value.trim(),body=$('db_body').value.trim();
+ if(!title){toast('제목을 써주세요');$('db_title').focus();return}
+ if(!body){toast('내용을 써주세요');$('db_body').focus();return}
+ const typed=$('dbToken').value.trim();
+ if(typed){localStorage.setItem('momomoAdminToken',typed);$('dbToken').value='';dbTokenState()}
+ const token=localStorage.getItem('momomoAdminToken')||'';
+ if(!token){toast('글쓰기 열쇠를 먼저 등록해 주세요');$('dbPostState').textContent='아래 “글쓰기 열쇠”를 펼쳐 열쇠를 붙여넣고 저장한 뒤 다시 눌러주세요.';return}
+ const status=$('db_status').value,btn=$('btnDbPost');
+ btn.disabled=true;$('dbPostState').textContent='저장하는 중…';
+ try{
+  const r=await fetch('api/posts',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Token':token},
+   body:JSON.stringify({title,body,section:$('db_section').value,status})});
+  const data=await r.json().catch(()=>null);
+  if(r.ok&&data&&data.ok){
+   $('db_title').value='';$('db_body').value='';
+   $('dbPostState').textContent=status==='public'?'저장됐어요. 공개 매거진에 새 글로 보여요.':'저장됐어요. 지금 상태에서는 공개 매거진에 보이지 않아요.';
+   toast('새 글을 저장했어요');
+  }else if(r.status===401){
+   $('dbPostState').textContent='열쇠가 맞지 않아요. 열쇠를 지우고 다시 등록해 주세요.';toast('열쇠가 맞지 않아요');
+  }else{
+   $('dbPostState').textContent=(data&&data.message)||'저장하지 못했어요. 잠시 후 다시 시도해 주세요.';toast('저장하지 못했어요');
+  }
+ }catch(e){
+  $('dbPostState').textContent='서버에 연결하지 못했어요. Vercel 주소에서 열었는지 확인해 주세요.';toast('연결하지 못했어요');
+ }finally{btn.disabled=false}
+}
+dbTokenState();
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='uid'||e.target.id==='upw'))login()});
 </script></body></html>

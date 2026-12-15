@@ -463,19 +463,20 @@ let order = CARDS.map(c=>c.id);
 let current = 0;
 let ISSUE = null;
 
+const escHtml=v=>String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 function plateInner(c){
-  const src=c.image||c.photo; const img = src ? `<img class="plate-img" src="${src}" alt="${c.credit||c.title||""}" onerror="this.remove()">` : "";
-  return `${img}<span><span class="tag">${c.tag}</span><span class="big">${c.big}</span></span>`;
+  const src=c.image||c.photo; const img = src ? `<img class="plate-img" src="${escHtml(src)}" alt="${escHtml(c.credit||c.title||"")}" onerror="this.remove()">` : "";
+  return `${img}<span><span class="tag">${escHtml(c.tag)}</span><span class="big">${escHtml(c.big)}</span></span>`;
 }
 function linkHTML(c){
-  return c.link ? `<a class="card-link" href="${c.link}" target="_blank" rel="noopener">${c.link_label||"자세히 보기"} →</a>` : "";
+  return c.link ? `<a class="card-link" href="${escHtml(c.link)}" target="_blank" rel="noopener">${escHtml(c.link_label||"자세히 보기")} →</a>` : "";
 }
 function cardHTML(c){
-  return `<article class="card${c.closed?' closed':''}" data-card="${c.id}" tabindex="0" role="button" aria-label="${c.title}">
-    <span class="plate ${c.plate}">${plateInner(c)}</span>
-    <span class="body" style="display:block"><h3>${c.title}</h3>
-    <p>${c.text.split("\n")[0].slice(0,86)}…</p>
-    <span class="foot"><span>${c.foot}</span><em>${c.state}</em></span>${c.credit?`<span class="card-credit">${c.credit}</span>`:""}${linkHTML(c)}</span></article>`;
+  return `<article class="card${c.closed?' closed':''}" data-card="${escHtml(c.id)}" tabindex="0" role="button" aria-label="${escHtml(c.title)}">
+    <span class="plate ${escHtml(c.plate)}">${plateInner(c)}</span>
+    <span class="body" style="display:block"><h3>${escHtml(c.title)}</h3>
+    <p>${escHtml(c.text.split("\n")[0].slice(0,86))}…</p>
+    <span class="foot"><span>${escHtml(c.foot)}</span><em>${escHtml(c.state)}</em></span>${c.credit?`<span class="card-credit">${escHtml(c.credit)}</span>`:""}${linkHTML(c)}</span></article>`;
 }
 function isHidden(c){return c.state==="비공개"||c.status==="비공개";}
 function parseCardDate(v){
@@ -557,7 +558,46 @@ async function loadIssue(){
     applyIssue(await r.json());
   }catch(e){ /* 내장 기본값으로 동작 */ }
 }
-loadIssue();
+/* DB 글(/api/posts) 합치기 — Vercel에서만 동작하고, GitHub Pages 등
+   API가 없는 곳에서는 조용히 무시해 기존 지면 그대로 보여준다. */
+let DB_CARDS=[];
+const DB_SECTIONS={
+  activity:{grid:"grid-activity",sec:"회원활동"},schedule:{grid:"grid-schedule",sec:"일정안내"},
+  jobs:{grid:"grid-jobs",sec:"구인"},recruit:{grid:"grid-jobs",sec:"구인"},
+  gallery:{grid:"grid-gallery",sec:"갤러리"},submit:{grid:"grid-submit",sec:"투고란"},
+  members:{grid:"grid-members",sec:"회원현황"},
+  "회원활동":{grid:"grid-activity",sec:"회원활동"},"일정안내":{grid:"grid-schedule",sec:"일정안내"},
+  "구인":{grid:"grid-jobs",sec:"구인"},"갤러리":{grid:"grid-gallery",sec:"갤러리"},
+  "투고란":{grid:"grid-submit",sec:"투고란"},"회원현황":{grid:"grid-members",sec:"회원현황"}};
+function postToCard(post,i){
+  const m=DB_SECTIONS[post.section]||DB_SECTIONS.activity;
+  const plates=["p-red","p-ink","p-gold","p-wine","p-slate","p-cream"];
+  const d=post.created_at?new Date(post.created_at):null;
+  const dateStr=d&&!isNaN(d)?d.getFullYear()+"."+String(d.getMonth()+1).padStart(2,"0")+"."+String(d.getDate()).padStart(2,"0"):"";
+  return {id:"db-"+post.id,section:post.section,sec:m.sec,grid:m.grid,
+    plate:plates[i%plates.length],tag:"NEW",big:post.title||"",
+    title:post.title||"",text:post.body||"",
+    /* 일정 카드는 날짜로 마감 판정을 하므로 작성일을 foot에 넣지 않는다 */
+    foot:m.grid==="grid-schedule"?(post.author_name||"새 소식"):dateStr,
+    state:"새 글",meta:post.author_name||"모모모",
+    image:post.image_url||"",credit:post.author_name||""};
+}
+function mergeDbCards(){
+  if(!DB_CARDS.length) return;
+  CARDS=[...DB_CARDS,...CARDS.filter(c=>!String(c.id).startsWith("db-"))];
+  renderCards();
+}
+async function loadDbPosts(){
+  try{
+    const r=await fetch("api/posts?limit=50",{cache:"no-store"});
+    if(!r.ok) return;
+    const data=await r.json();
+    if(!data||data.ok!==true||!Array.isArray(data.posts)||!data.posts.length) return;
+    DB_CARDS=data.posts.filter(p=>p&&p.id&&p.title).map(postToCard);
+    mergeDbCards();
+  }catch(e){ /* API 없음(GitHub Pages 등) — 기존 지면 유지 */ }
+}
+loadIssue().then(loadDbPosts);
 
 const overlay=document.getElementById("overlay");
 function openCard(id){
