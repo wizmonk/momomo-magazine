@@ -70,3 +70,14 @@ create policy "posts: public read"
   for select
   to anon, authenticated
   using (status = 'public');
+
+-- 관리자 열쇠 (총괄관리자 전용, 해시만 저장, 공개 접근 차단)
+create table if not exists public.admin_keys (
+  id         int primary key check (id = 1),
+  key_hash   text not null check (char_length(key_hash) = 64),
+  updated_at timestamptz not null default now()
+);
+alter table public.admin_keys enable row level security;
+revoke all on table public.admin_keys from anon;
+revoke all on table public.admin_keys from authenticated;
+grant all on table public.admin_keys to service_role;
