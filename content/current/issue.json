@@ -322,7 +322,9 @@
       "foot": "029/몽크 공유",
       "state": "자료",
       "text": "029/몽크/부천/남/포토가 컴카드·프로필 촬영 가이드 PDF와, 촬영 결과물을 엮은 미니앨범(BOOR, LUYAH)을 공유했습니다. 회원들의 호응이 이어졌고, 웹에서 미니앨범을 만드는 도구도 소개됐습니다.\n\n촬영 결과물을 한 권으로 남기는 방식은 모델 선물용으로도 인기가 높습니다.",
-      "meta": "029/몽크/부천/남/포토"
+      "meta": "029/몽크/부천/남/포토",
+      "link": "https://wizmonk.github.io/portfolio-minialbum/",
+      "link_label": "미니앨범 보기"
     },
     {
       "id": "act4",
@@ -432,7 +434,24 @@
       "foot": "아카이브",
       "state": "고정판",
       "text": "기획서와 화면설계서, 타블로이드·신문·패션매거진 시안을 거쳐 지금의 지면이 되기까지의 기록입니다.\n\n다음 호가 발행되는 시점에 이전 판은 기사·사진·배경·테마까지 고정 스냅샷으로 보관되며, 고정판은 수정할 수 없습니다. 정정이 필요하면 표기로 남깁니다.\n\n호가 바뀔 때마다 배경이미지와 예시 콘텐츠는 매번 새로 교체되고, 이전 호는 당시 모습 그대로 남습니다.",
-      "meta": "content/issues/00/ 보관"
+      "meta": "content/issues/00/ 보관",
+      "link": "content/issues/00/issue.json",
+      "link_label": "고정판 데이터 보기"
+    },
+    {
+      "id": "submit",
+      "sec": "투고란",
+      "grid": "grid-submit",
+      "plate": "p-red",
+      "tag": "SUBMIT",
+      "big": "투고하기",
+      "title": "기사·사진·자기소개 투고",
+      "foot": "GitHub Issues 양식",
+      "state": "접수 중",
+      "text": "기사, 사진, 자기소개, 구인·구직 소식을 보내 주세요. 검수를 거쳐 다음 호에 실립니다.\n\n섹션 선택, 카톡 대화명, 사진 게재 동의 체크까지 한 번에 접수됩니다.",
+      "meta": "투고 접수",
+      "link": "https://github.com/wizmonk/momomo-magazine/issues/new?template=submission.yml",
+      "link_label": "투고 양식 열기"
     }
   ],
   "archive": [
