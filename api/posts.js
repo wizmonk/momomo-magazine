@@ -225,10 +225,17 @@ async function handleGet(req, res, config) {
   const query = req.query || {};
   const params = new URLSearchParams({
     select: SELECT_COLUMNS,
-    status: 'eq.public',
     order: 'created_at.desc',
     limit: String(parseLimit(query.limit)),
   });
+  // 관리자 조회(?admin=1 + 토큰): 비공개·초안 포함 전체. 아니면 공개 글만.
+  let adminAll = false;
+  if (String(query.admin || '') === '1') {
+    const auth = await verifyAdmin(req, config);
+    if (!auth.ok) return sendJson(res, 401, { ok: false, error: 'unauthorized', message: '관리자 토큰이 올바르지 않습니다.' });
+    adminAll = true;
+  }
+  if (!adminAll) params.set('status', 'eq.public');
 
   if (query.section !== undefined) {
     const section = String(query.section).trim();
@@ -266,7 +273,7 @@ async function handleGet(req, res, config) {
   const etag = '"' + crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex').slice(0, 32) + '"';
   res.setHeader('ETag', etag);
   // 공개 목록은 CDN에서 짧게 캐시 (새 글 반영 최대 ~15초 지연, stale 허용)
-  const cache = 'public, s-maxage=15, stale-while-revalidate=120';
+  const cache = adminAll ? 'no-store' : 'public, s-maxage=15, stale-while-revalidate=120';
   if ((req.headers || {})['if-none-match'] === etag) {
     res.setHeader('Cache-Control', cache);
     return res.status(304).end();
@@ -274,7 +281,7 @@ async function handleGet(req, res, config) {
   return sendJson(res, 200, payload, cache);
 }
 
-async function handlePost(req, res, config) {
+async function handlePost(req, res, config, patchId) {
   if (rateLimited(req, 'posts-post', 30, 10 * 60 * 1000)) {
     return sendJson(res, 429, { ok: false, error: 'rate_limited', message: '시도가 너무 많아요. 잠시 후 다시 해주세요.' });
   }
@@ -426,8 +433,8 @@ async function handlePost(req, res, config) {
   let warning;
   try {
     for (const attempt of attempts) {
-      result = await supabaseRequest(config, 'posts', {
-        method: 'POST',
+      result = await supabaseRequest(config, patchId ? 'posts?id=eq.' + encodeURIComponent(patchId) : 'posts', {
+        method: patchId ? 'PATCH' : 'POST',
         headers: supabaseHeaders(config.key, { Prefer: 'return=representation' }),
         body: JSON.stringify(attempt.row),
       });
@@ -439,11 +446,11 @@ async function handlePost(req, res, config) {
       }
     }
   } catch (_) {
-    return upstreamError(res, 'POST posts', 'network');
+    return upstreamError(res, patchId ? 'PATCH posts' : 'POST posts', 'network');
   }
 
   if (!result.response.ok || !Array.isArray(result.data) || !result.data[0]) {
-    return upstreamError(res, 'POST posts', result.response.status);
+    return upstreamError(res, patchId ? 'PATCH posts' : 'POST posts', result.response.status);
   }
 
   return sendJson(res, 201, {
@@ -454,18 +461,30 @@ async function handlePost(req, res, config) {
   });
 }
 
+async function handleDelete(req, res, config, id) {
+  const auth = await verifyAdmin(req, config);
+  if (!auth.ok) return sendJson(res, 401, { ok: false, error: 'unauthorized', message: '관리자 토큰이 올바르지 않습니다.' });
+  try {
+    const result = await supabaseRequest(config, 'posts?id=eq.' + encodeURIComponent(id), {
+      method: 'DELETE', headers: supabaseHeaders(config.key, { Prefer: 'return=representation' }),
+    });
+    if (!result.response.ok) return upstreamError(res, 'DELETE posts', result.response.status);
+    return sendJson(res, 200, { ok: true, configured: true, deleted: Array.isArray(result.data) ? result.data.length : 0 });
+  } catch (_) { return upstreamError(res, 'DELETE posts', 'network'); }
+}
+
 module.exports = async function handler(req, res) {
-  if (req.method !== 'GET' && req.method !== 'POST') {
-    res.setHeader('Allow', 'GET, POST');
+  if (!['GET', 'POST', 'PATCH', 'DELETE'].includes(req.method)) {
+    res.setHeader('Allow', 'GET, POST, PATCH, DELETE');
     return sendJson(res, 405, { ok: false, error: 'method_not_allowed' });
   }
-
   const config = supabaseConfig();
-  if (!config) {
-    return notConfigured(res, req.method === 'GET' ? 200 : 503);
+  if (!config) return notConfigured(res, req.method === 'GET' ? 200 : 503);
+  const id = String((req.query || {}).id || '').trim();
+  if ((req.method === 'PATCH' || req.method === 'DELETE') && !/^[0-9a-fA-F-]{36}$/.test(id)) {
+    return sendJson(res, 400, { ok: false, error: 'invalid_id', message: '글 id가 올바르지 않습니다.' });
   }
-
-  return req.method === 'GET'
-    ? handleGet(req, res, config)
-    : handlePost(req, res, config);
+  if (req.method === 'GET') return handleGet(req, res, config);
+  if (req.method === 'DELETE') return handleDelete(req, res, config, id);
+  return handlePost(req, res, config, req.method === 'PATCH' ? id : null);
 };
