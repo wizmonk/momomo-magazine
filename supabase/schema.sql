@@ -26,6 +26,8 @@ create table if not exists public.posts (
   allow_zoom  boolean not null default false,
   thumbnail_url text check (thumbnail_url is null or char_length(thumbnail_url) <= 300000),
   pdf_url     text check (pdf_url is null or char_length(pdf_url) <= 2048),
+  images      jsonb not null default '[]'::jsonb
+              check (jsonb_typeof(images) = 'array' and jsonb_array_length(images) <= 10),
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
@@ -36,6 +38,15 @@ alter table public.posts add column if not exists thumbnail_url text
   check (thumbnail_url is null or char_length(thumbnail_url) <= 300000);
 alter table public.posts add column if not exists pdf_url text
   check (pdf_url is null or char_length(pdf_url) <= 2048);
+-- 사진 여러 장: [{url, cover}] 배열, cover=true인 1장이 카드 대표이미지 (supabase/images.sql)
+alter table public.posts add column if not exists images jsonb not null default '[]'::jsonb;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'posts_images_is_array') then
+    alter table public.posts add constraint posts_images_is_array
+      check (jsonb_typeof(images) = 'array' and jsonb_array_length(images) <= 10);
+  end if;
+end $$;
 
 -- 공개 목록 조회(최신순)와 섹션별 조회용 인덱스
 create index if not exists posts_public_created_idx
