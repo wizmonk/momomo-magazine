@@ -1,102 +1,186 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MOMOMO 관리 도구</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,'Noto Sans KR',sans-serif;background:#171114;color:#f5eef0}
-header{background:linear-gradient(135deg,#c8102e,#5c0a1e);padding:22px}h1{margin:0;font-size:30px;letter-spacing:.08em}
-.wrap{max-width:1100px;margin:auto;padding:18px}.card{background:#241a1f;border:1px solid #4a2b36;border-radius:16px;padding:18px;margin:16px 0}
-button,.btn{background:#c8102e;color:#fff;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
-button.ghost,.btn.ghost{background:#3a272f}input,select{padding:10px;border-radius:10px;border:1px solid #5a3a45;background:#171114;color:#fff;width:100%}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.item{background:#2e2027;border-radius:12px;padding:14px}
-.badge{display:inline-block;padding:3px 8px;border-radius:99px;background:#5c0a1e;font-size:12px}table{width:100%;border-collapse:collapse}td,th{padding:9px;border-bottom:1px solid #4a2b36;text-align:left}
-code{background:#100b0e;padding:10px;display:block;border-radius:10px;overflow:auto;white-space:pre-wrap}.note{color:#d8b7c1;font-size:14px}
-label{display:flex;gap:8px;align-items:center;margin:8px 0}label input{width:auto}textarea{padding:10px;border-radius:10px;border:1px solid #5a3a45;background:#171114;color:#fff;width:100%;min-height:130px;font:inherit}.item.sel{outline:2px solid #c8102e}.item{cursor:pointer}.preview img{width:100%;max-height:320px;object-fit:cover;border-radius:12px}.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.hidden{display:none!important}.slotimg{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:linear-gradient(160deg,#c8102e,#2a0a14)}.progress{height:12px;background:#3a272f;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:#c8102e;width:0;transition:.3s}
-@media(max-width:640px){h1{font-size:24px}.wrap{padding:12px}}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,'Noto Sans KR',sans-serif;background:#fff7f8;color:#24161c;font-size:17px;line-height:1.55}
+header{background:linear-gradient(135deg,#c8102e,#5c0a1e);color:#fff;padding:22px}h1{margin:0;font-size:30px;letter-spacing:.06em}header p{margin:6px 0 0;opacity:.92}
+.wrap{max-width:980px;margin:auto;padding:16px}
+.card{background:#fff;border:1px solid #f0d5dc;border-radius:18px;padding:20px;margin:16px 0;box-shadow:0 4px 18px rgba(92,10,30,.06)}
+button,.btn{background:#c8102e;color:#fff;border:0;border-radius:12px;padding:14px 18px;cursor:pointer;text-decoration:none;display:inline-block;font-size:17px;font-weight:700}
+button.ghost,.btn.ghost{background:#f3e3e8;color:#5c0a1e}button.big{width:100%;padding:18px;font-size:19px}
+input,select,textarea{padding:14px;border-radius:12px;border:2px solid #e5c3cd;background:#fff;color:#24161c;width:100%;font:inherit}
+textarea{min-height:150px}.note{color:#7a5562;font-size:15px}.hidden{display:none!important}
+label.biglabel{display:block;font-weight:800;font-size:19px;margin:20px 0 8px}.help{color:#7a5562;font-size:15px;margin:4px 0 10px}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.step{background:#f3e3e8;border-radius:99px;padding:8px 14px;font-weight:700;font-size:15px}.step.on{background:#c8102e;color:#fff}
+.acc{border:2px solid #f0d5dc;border-radius:18px;margin:14px 0;overflow:hidden;background:#fff}
+.acc>button{width:100%;text-align:left;background:#fff;color:#24161c;border-radius:0;padding:20px;font-size:21px;display:flex;justify-content:space-between;align-items:center}
+.acc>button small{display:block;font-size:15px;color:#7a5562;font-weight:400;margin-top:4px}
+.acc .body{display:none;padding:4px 20px 22px}.acc.open .body{display:block}.acc.open>button{background:#fff0f3}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:6px 0 12px}.tabs button{flex:0 0 auto;background:#f3e3e8;color:#5c0a1e;padding:10px 16px}.tabs button.on{background:#c8102e;color:#fff}
+.navlist{display:grid;gap:8px;max-height:360px;overflow:auto;padding-right:4px}
+.navlist button{text-align:left;background:#fff7f8;color:#24161c;border:2px solid #f0d5dc;font-weight:600;padding:13px 16px}
+.navlist button.on{border-color:#c8102e;background:#fff0f3}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;background:#f3e3e8;color:#5c0a1e;font-size:13px;font-weight:700}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.row>*{flex:1}
+.preview{border:2px dashed #e5c3cd;border-radius:16px;padding:16px;background:#fff7f8}.preview img{width:100%;max-height:340px;object-fit:cover;border-radius:12px}
+.slot{border:2px solid #f0d5dc;border-radius:16px;padding:16px;margin:14px 0}.slot img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:#f3e3e8}
+.upload{display:block;border:3px dashed #c8102e;border-radius:16px;padding:22px;text-align:center;font-weight:800;color:#c8102e;cursor:pointer;background:#fff0f3;margin:12px 0}
+.upload input{display:none}
+.progress{height:14px;background:#f3e3e8;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:#c8102e;width:0;transition:.3s}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:14px;border:2px solid #f0d5dc;border-radius:14px;margin:10px 0;font-weight:600}.chk input{width:26px;height:26px;flex:0 0 auto}
+table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #f0d5dc;text-align:left}
+code{background:#24161c;color:#fff;padding:14px;display:block;border-radius:12px;overflow:auto;white-space:pre-wrap;font-size:14px}
+.toast{position:fixed;left:16px;right:16px;bottom:16px;background:#24161c;color:#fff;padding:16px;border-radius:14px;text-align:center;font-weight:700;display:none;z-index:9}
+@media(min-width:760px){.cols{display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start}.slots{display:grid;grid-template-columns:1fr 1fr;gap:16px}}
 </style></head><body>
-<header><h1>MOMOMO ADMIN</h1><p>관리 도구 · 정적 시안 — 실제 인증이 아닙니다. 실제 권한은 GitHub 저장소 권한으로 관리합니다.</p></header>
+<header><h1>MOMOMO 관리 도구</h1><p>어렵지 않아요. 메뉴를 하나씩 눌러서 천천히 바꾸면 됩니다.</p></header>
 <main class="wrap">
-<section class="card" id="login"><h2>로그인</h2><p class="note">총괄관리자 시안 로그인입니다. 비밀번호는 저장·전송되지 않습니다.</p>
-<div class="grid"><input id="uid" placeholder="아이디" autocomplete="username"><input id="upw" type="password" placeholder="비밀번호" autocomplete="current-password"><button onclick="login()">로그인</button></div>
-<p id="loginState">로그인 전</p><button class="ghost hidden" id="logoutBtn" onclick="logout()">로그아웃</button>
-<label>역할 전환 <select id="role" onchange="renderRole()"><option>총괄관리자</option><option>발행인</option><option>편집</option><option>사진</option><option>검수</option></select></label>
-<table><tr><th>역할</th><th>권한</th></tr>
-<tr><td>총괄관리자</td><td>전 권한 — 계정·역할·저장소·발행 확정</td></tr>
-<tr><td>발행인</td><td>발행 확정, 이전 호 고정</td></tr><tr><td>편집</td><td>기사·구인·일정 편집</td></tr>
-<tr><td>사진</td><td>사진 슬롯 교체, 동의 확인</td></tr><tr><td>검수</td><td>검수 승인/반려</td></tr></table></section>
+<section class="card" id="login"><h2>🔐 먼저 로그인해 주세요</h2>
+<p class="note">총괄관리자만 들어올 수 있어요. 비밀번호는 저장되거나 어디로 보내지지 않아요.</p>
+<label class="biglabel">아이디</label><input id="uid" placeholder="예: mo-admin" autocomplete="username">
+<label class="biglabel">비밀번호</label><input id="upw" type="password" placeholder="비밀번호를 입력하세요" autocomplete="current-password">
+<div class="row"><button class="big" onclick="login()">로그인하기</button></div>
+<p id="loginState" class="note">아직 로그인하지 않았어요.</p>
+<button class="ghost hidden" id="logoutBtn" onclick="logout()">로그아웃</button>
+<details style="margin-top:16px"><summary style="font-weight:800;cursor:pointer">역할과 권한 보기 (눌러서 펼치기)</summary>
+<label class="biglabel">내 역할</label>
+<select id="role" onchange="renderRole()"><option>총괄관리자</option><option>발행인</option><option>편집</option><option>사진</option><option>검수</option></select>
+<table><tr><th>역할</th><th>할 수 있는 일</th></tr>
+<tr><td>총괄관리자</td><td>모든 일</td></tr><tr><td>발행인</td><td>발행 확정, 이전 호 보관</td></tr>
+<tr><td>편집</td><td>글·구인·일정 바꾸기</td></tr><tr><td>사진</td><td>사진 바꾸기, 동의 확인</td></tr>
+<tr><td>검수</td><td>확인하고 승인하기</td></tr></table></details></section>
 
-<div id="tools" class="hidden"><section class="card"><h2>콘텐츠 상태 보드</h2><p class="note" id="issueMeta">불러오는 중…</p>
-<div class="grid" id="board"></div><h3>카드 목록</h3><div class="grid" id="cards"></div></section>
+<div id="tools" class="hidden">
+<div class="steps"><span class="step on">1. 메뉴 고르기</span><span class="step">2. 내용 바꾸기</span><span class="step">3. 저장 파일 받기</span></div>
+<p class="note" id="issueMeta">불러오는 중…</p>
+<p class="note" id="boardSummary"></p>
 
-<section class="card" id="editor"><h2>콘텐츠 수정</h2><p class="note">카드 목록에서 카드를 누르면 아래 폼에서 수정할 수 있습니다. 수정 내용은 이 브라우저(localStorage)에 저장되고 미리보기에 반영됩니다. 공개 반영은 issue.json을 내려받아 저장소의 content/current/issue.json을 교체하세요.</p>
-<div class="row"><button onclick="addCard()">새 카드 추가</button><button class="ghost" onclick="downloadIssue()">issue.json 다운로드</button><button class="ghost" onclick="resetIssue()">원래대로 되돌리기</button><span class="note" id="editState"></span></div>
-<div class="grid"><div>
-<label>제목 <input id="f_title"></label>
-<label>섹션 <input id="f_section" list="sections"><datalist id="sections"><option value="activity"><option value="gallery"><option value="회원현황"><option value="일정안내"><option value="구인"><option value="회원활동"><option value="갤러리"><option value="투고란"></datalist></label>
-<label>본문 <textarea id="f_text"></textarea></label>
-<label>링크 <input id="f_link" placeholder="https://..."></label>
-<label>링크 라벨 <input id="f_link_label"></label>
-<label>이미지 경로 <input id="f_image" placeholder="assets/photos/web/..."></label>
-<div class="row"><button class="ghost" onclick="deleteCard()">선택 카드 삭제</button></div>
-</div><div class="item preview"><span class="badge">미리보기</span><div id="preview"></div></div></div></section>
+<div class="acc open" id="acc-edit">
+<button onclick="toggleAcc('acc-edit')"><span>✏️ 글과 사진 바꾸기<small>제목, 내용, 사진을 쉽게 바꿔요</small></span><span>⌄</span></button>
+<div class="body">
+<p class="help"><b>①</b> 위쪽에서 종류를 고르고 <b>②</b> 바꿀 글을 누른 뒤 <b>③</b> 아래 칸을 고치면 바로 저장돼요.</p>
+<div class="cols"><div>
+<div class="tabs" id="sectionTabs"></div>
+<div class="navlist" id="navList"></div>
+<div class="row"><button class="ghost" onclick="addCard()">➕ 새 글 추가</button></div>
+</div><div>
+<label class="biglabel">제목</label><p class="help">예: 팝콘의 촬영 후기</p><input id="f_title">
+<label class="biglabel">종류</label><p class="help">이 글이 어디에 보일지 골라주세요.</p>
+<select id="f_section"><option value="activity">회원활동</option><option value="gallery">갤러리</option><option value="회원현황">회원현황</option><option value="일정안내">일정안내</option><option value="구인">구인</option><option value="투고란">투고란</option></select>
+<label class="biglabel">내용</label><p class="help">읽는 사람이 볼 글을 써주세요.</p><textarea id="f_text"></textarea>
+<label class="biglabel">사진</label><p class="help">휴대폰이나 컴퓨터에서 사진 파일을 고르면 바로 바뀝니다.</p>
+<label class="upload">📷 사진 파일 고르기<input type="file" id="f_photo" accept="image/*"></label>
+<div class="row"><button class="ghost" onclick="revertPhoto()">↩️ 이전 사진으로 되돌리기</button></div>
+<label class="biglabel">연결 주소 (링크)</label><p class="help">눌렀을 때 이동할 주소예요. 없으면 비워두세요. 예: https://www.instagram.com/…</p><input id="f_link" placeholder="https://...">
+<label class="biglabel">버튼 글자</label><p class="help">예: 인스타그램에서 보기</p><input id="f_link_label">
+<label class="biglabel">지금 상태</label>
+<select id="f_state"><option>초안</option><option>검수</option><option>공개</option><option>보관</option></select>
+<div class="preview" style="margin-top:20px"><span class="badge">미리보기 — 이렇게 보여요</span><div id="preview"></div></div>
+<div class="row"><button class="ghost" onclick="deleteCard()">🗑️ 이 글 삭제</button></div>
+</div></div>
+<hr style="border:1px solid #f0d5dc;margin:22px 0">
+<p class="help">다 바꿨으면 아래 버튼으로 저장 파일을 받아주세요. 그 파일을 담당자에게 주거나 저장소에 올리면 공개 화면에 반영돼요.</p>
+<div class="row"><button onclick="downloadIssue()">💾 저장 파일 받기</button><button class="ghost" onclick="resetIssue()">처음으로 되돌리기</button></div>
+<p class="note" id="editState"></p>
+</div></div>
 
-<section class="card"><h2>사진 슬롯 교체</h2><p class="note">웹용 assets/photos/web/&lt;slot&gt;.jpg · 원본 assets/photos/originals/&lt;slot&gt;.jpg</p><div class="grid" id="slots"></div></section>
+<div class="acc" id="acc-photo">
+<button onclick="toggleAcc('acc-photo')"><span>🖼️ 대표 사진 바꾸기<small>표지와 갤러리 사진을 올려서 바꿔요</small></span><span>⌄</span></button>
+<div class="body"><p class="help">바꾸고 싶은 사진 아래 <b>사진 파일 고르기</b>를 눌러주세요. 마음에 안 들면 <b>이전 사진으로 되돌리기</b>를 누르면 돼요. 사진 속 모델과 촬영자 동의는 꼭 확인해 주세요.</p>
+<div class="slots" id="slots"></div></div></div>
 
-<section class="card"><h2>카톡 반영 · 발행 스크립트</h2>
-<p>카톡 내보내기 반영</p><code id="cmd1">python3 tools/update_from_kakao.py --input KakaoTalk_YYYYMMDD.txt --dry-run
-python3 tools/update_from_kakao.py --input KakaoTalk_YYYYMMDD.txt</code><button onclick="copyCmd('cmd1')">명령 복사</button>
-<p>주간 발행(이전 호 고정 + 다음 호 골격)</p><code id="cmd2">python3 tools/publish_issue.py --dry-run
-python3 tools/publish_issue.py</code><button onclick="copyCmd('cmd2')">명령 복사</button></section>
+<div class="acc" id="acc-publish">
+<button onclick="toggleAcc('acc-publish')"><span>🗓️ 발행 준비<small>매주 월요일 오전 10시 발행 전 확인 목록</small></span><span>⌄</span></button>
+<div class="body">
+<p id="checkProgress" class="note">진행률 0%</p><div class="progress"><i id="checkBar"></i></div>
+<label class="chk"><input type="checkbox" class="chkbox"> 일요일 저녁, 최신 카톡 대화 반영하기</label>
+<label class="chk"><input type="checkbox" class="chkbox"> 이번 호 주제와 배경 사진 바꾸기</label>
+<label class="chk"><input type="checkbox" class="chkbox"> 실제 사진 동의 확인하고 사진 바꾸기</label>
+<label class="chk"><input type="checkbox" class="chkbox"> 지난 호를 그대로 보관하기</label>
+<label class="chk"><input type="checkbox" class="chkbox"> 월요일 오전 10시, 공개됐는지 확인하기</label>
+<div class="row">
+<a class="btn" href="https://github.com/wizmonk/momomo-magazine/issues" target="_blank" rel="noopener">투고 받은 글 보기</a>
+<a class="btn ghost" href="index.html">공개 매거진 보기</a></div>
+<details><summary style="font-weight:800;cursor:pointer">담당자용 명령 (개발 담당만 보세요)</summary>
+<p class="help">카톡 반영</p><code id="cmd1">python3 tools/update_from_kakao.py --input KakaoTalk_YYYYMMDD.txt --dry-run
+python3 tools/update_from_kakao.py --input KakaoTalk_YYYYMMDD.txt</code>
+<button class="ghost" onclick="copyCmd('cmd1')">명령 복사</button>
+<p class="help">주간 발행</p><code id="cmd2">python3 tools/publish_issue.py --dry-run
+python3 tools/publish_issue.py</code>
+<button class="ghost" onclick="copyCmd('cmd2')">명령 복사</button>
+<p><a class="btn ghost" href="https://github.com/wizmonk/momomo-magazine" target="_blank" rel="noopener">GitHub 저장소</a></p></details>
+</div></div>
 
-<section class="card"><h2>바로가기 · 주간 발행 체크리스트</h2>
-<p><a class="btn" href="https://github.com/wizmonk/momomo-magazine/issues" target="_blank" rel="noopener">투고 Issues</a>
-<a class="btn ghost" href="https://github.com/wizmonk/momomo-magazine" target="_blank" rel="noopener">GitHub 저장소</a>
-<a class="btn ghost" href="index.html">공개 매거진</a></p>
-<p id="checkProgress" class="note">진행률 0%</p><div class="progress"><i id="checkBar"></i></div><label><input type="checkbox" class="chk"> 일요일 저녁 카톡 대화 파일 반영</label>
-<label><input type="checkbox" class="chk"> 호별 테마·배경이미지·예시 콘텐츠 교체</label>
-<label><input type="checkbox" class="chk"> 실사진 동의 확인 및 슬롯 교체</label>
-<label><input type="checkbox" class="chk"> 이전 호 고정 아카이브</label>
-<label><input type="checkbox" class="chk"> 월요일 오전 10시 발행 확인</label></section>
+<div class="acc" id="acc-help">
+<button onclick="toggleAcc('acc-help')"><span>❓ 도움말<small>처음이라면 여기부터 읽어보세요</small></span><span>⌄</span></button>
+<div class="body">
+<p><b>글을 바꾸려면</b><br>“글과 사진 바꾸기”를 열고, 종류를 고른 뒤 바꿀 글을 눌러주세요. 칸을 고치면 자동으로 저장돼요.</p>
+<p><b>사진을 바꾸려면</b><br>“사진 파일 고르기”를 눌러 휴대폰·컴퓨터에서 사진을 선택하세요. 잘못 골랐으면 “이전 사진으로 되돌리기”를 누르면 돼요.</p>
+<p><b>공개 화면에 반영하려면</b><br>“저장 파일 받기”로 받은 파일을 담당자에게 주세요. 이 화면에서 바꾼 것만으로는 아직 공개되지 않아요.</p>
+<p><b>실수했어요</b><br>“처음으로 되돌리기”를 누르면 처음 상태로 돌아가요. 사진은 각각 되돌릴 수 있어요.</p>
+<p class="note">이 로그인은 화면 잠금 수준이에요. 실제 권한은 GitHub 저장소 권한으로 관리합니다. 관리 메뉴는 공개 매거진에 보이지 않아요.</p>
+</div></div>
 </div></main>
+<div class="toast" id="toast"></div>
 <script>
 const $=id=>document.getElementById(id);
-async function login(){const v=$('uid').value.trim()+':'+$('upw').value.trim();const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');if(h==='3c6a726c8ab3823246cf4402ccc8a772ab8b033e272c630d02161be22f797b7d'){$('loginState').textContent='총괄관리자로 로그인됨';$('role').value='총괄관리자';sessionStorage.setItem('momomoAdmin','1');showTools();renderRole()}else{$('loginState').textContent='아이디 또는 비밀번호가 맞지 않습니다'}}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)}
+async function login(){const v=$('uid').value.trim()+':'+$('upw').value.trim();const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');if(h==='3c6a726c8ab3823246cf4402ccc8a772ab8b033e272c630d02161be22f797b7d'){$('loginState').textContent='총괄관리자로 로그인됐어요.';$('role').value='총괄관리자';sessionStorage.setItem('momomoAdmin','1');showTools();toast('로그인됐어요')}else{$('loginState').textContent='아이디나 비밀번호가 맞지 않아요. 다시 확인해 주세요.'}}
 function showTools(){$('tools').classList.remove('hidden');$('logoutBtn').classList.remove('hidden')}
-function logout(){sessionStorage.removeItem('momomoAdmin');$('tools').classList.add('hidden');$('logoutBtn').classList.add('hidden');$('loginState').textContent='로그아웃됨';$('upw').value=''}
-if(sessionStorage.getItem('momomoAdmin')==='1'){showTools();$('loginState').textContent='총괄관리자로 로그인됨'}
-function renderRole(){const r=$('role').value;$('loginState').textContent='현재 역할: '+r+(r==='총괄관리자'?' · 전 권한':' · 제한 권한 (시안)')}
-function copyCmd(id){navigator.clipboard&&navigator.clipboard.writeText($(id).textContent)}
-let ISSUE=null, ORIGINAL=null, SEL=null;
+function logout(){sessionStorage.removeItem('momomoAdmin');$('tools').classList.add('hidden');$('logoutBtn').classList.add('hidden');$('loginState').textContent='로그아웃됐어요.';$('upw').value=''}
+if(sessionStorage.getItem('momomoAdmin')==='1'){showTools();$('loginState').textContent='총괄관리자로 로그인됐어요.'}
+function renderRole(){toast('역할: '+$('role').value)}
+function toggleAcc(id){document.querySelectorAll('.acc').forEach(a=>{if(a.id===id)a.classList.toggle('open');else a.classList.remove('open')})}
+function copyCmd(id){navigator.clipboard&&navigator.clipboard.writeText($(id).textContent);toast('복사했어요')}
+let ISSUE=null,ORIGINAL=null,SEL=null,FILTER='전체',PREV_PHOTO={};
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-function saveDraft(){localStorage.setItem('momomoIssueDraft',JSON.stringify(ISSUE));$('editState').textContent='수정본 저장됨 '+new Date().toLocaleTimeString('ko-KR')}
+const secName=s=>({activity:'회원활동',gallery:'갤러리'}[s]||s||'기타');
+const secOf=c=>secName(c.section||c.sec||'기타');
+function saveDraft(){try{localStorage.setItem('momomoIssueDraft',JSON.stringify(ISSUE))}catch(e){toast('사진이 커서 저장이 어려워요. 작은 사진으로 다시 올려주세요.')} $('editState').textContent='자동 저장됐어요 · '+new Date().toLocaleTimeString('ko-KR')}
 function curCard(){return (ISSUE.cards||[]).find(c=>c.id===SEL)}
+function states(){return JSON.parse(localStorage.getItem('momomoCardStates')||'{}')}
 function renderAll(){
- $('issueMeta').textContent=(ISSUE.issue_label||'')+' · '+(ISSUE.theme||'')+' · '+(ISSUE.publish_at||'')+' · '+(ISSUE.updated_from||'');
- const states=['초안','검수','공개','보관'];
- const saved=JSON.parse(localStorage.getItem('momomoCardStates')||'{}');
- const stateOf=c=>saved[c.id]||'공개';
- $('board').innerHTML=states.map(s=>`<div class="item"><b>${s}</b><p>${(ISSUE.cards||[]).filter(c=>stateOf(c)===s).length}개 카드</p></div>`).join('');
- $('cards').innerHTML=(ISSUE.cards||[]).map(c=>`<div class="item ${c.id===SEL?'sel':''}" data-select="${esc(c.id)}"><span class="badge">${esc(c.section||c.sec||'')}</span> ${c.link?'<span class="badge">링크 있음</span>':''}<h3>${esc(c.title||'')}</h3><p class="note">${esc(c.state||'')} ${esc(c.foot||c.meta||'')}</p><label>상태 <select data-card="${esc(c.id)}" class="stateSel">${states.map(s=>`<option ${stateOf(c)===s?'selected':''}>${s}</option>`).join('')}</select></label>${c.link?`<a class="btn ghost" href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.link_label||'링크 열기')}</a>`:''}</div>`).join('');
- document.querySelectorAll('[data-select]').forEach(el=>el.onclick=e=>{if(e.target.closest('select,a,label'))return;selectCard(el.dataset.select)});
- document.querySelectorAll('.stateSel').forEach(sel=>sel.onchange=()=>{saved[sel.dataset.card]=sel.value;localStorage.setItem('momomoCardStates',JSON.stringify(saved));renderAll()});
+ $('issueMeta').textContent=(ISSUE.issue_label||'')+' · '+(ISSUE.theme||'');
+ const st=states();const counts={};(ISSUE.cards||[]).forEach(c=>{const s=st[c.id]||'공개';counts[s]=(counts[s]||0)+1});
+ $('boardSummary').textContent='글 상태: '+['초안','검수','공개','보관'].map(s=>s+' '+(counts[s]||0)+'개').join(' · ');
+ const secs=['전체',...new Set((ISSUE.cards||[]).map(secOf))];
+ $('sectionTabs').innerHTML=secs.map(s=>`<button class="${s===FILTER?'on':''}" onclick="setFilter('${esc(s)}')">${esc(s)}</button>`).join('');
+ const list=(ISSUE.cards||[]).filter(c=>FILTER==='전체'||secOf(c)===FILTER);
+ $('navList').innerHTML=list.map(c=>`<button class="${c.id===SEL?'on':''}" onclick="selectCard('${esc(c.id)}')"><span class="badge">${esc(secOf(c))}</span> ${esc(c.title||'제목 없음')}</button>`).join('')||'<p class="note">이 종류에는 글이 없어요.</p>';
  renderPreview();
 }
-function fillForm(){const c=curCard()||{};$('f_title').value=c.title||'';$('f_section').value=c.section||c.sec||'';$('f_text').value=c.text||'';$('f_link').value=c.link||'';$('f_link_label').value=c.link_label||'';$('f_image').value=c.image||c.photo||''}
-function renderPreview(){const c=curCard();if(!c){$('preview').innerHTML='<p class="note">선택된 카드가 없습니다.</p>';return}
- $('preview').innerHTML=`${c.image?`<img src="${esc(c.image)}" alt="" onerror="this.remove()">`:''}<span class="badge">${esc(c.section||c.sec||'')}</span><h3>${esc(c.title||'')}</h3><p style="white-space:pre-wrap">${esc(c.text||'')}</p>${c.link?`<a class="btn" href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.link_label||'자세히 보기')} →</a>`:''}`}
-function selectCard(id){SEL=id;fillForm();renderAll();document.getElementById('editor').scrollIntoView({behavior:'smooth',block:'start'})}
-['f_title','f_section','f_text','f_link','f_link_label','f_image'].forEach(id=>{document.addEventListener('input',e=>{if(e.target.id!==id)return;const c=curCard();if(!c)return;const map={f_title:'title',f_section:'section',f_text:'text',f_link:'link',f_link_label:'link_label',f_image:'image'};c[map[id]]=e.target.value;if(id==='f_section')c.sec=e.target.value;saveDraft();renderAll()})});
-function addCard(){const id='card-'+Date.now();ISSUE.cards.unshift({id,section:'activity',sec:'회원활동',title:'새 카드 제목',text:'본문을 입력하세요.',link:'',link_label:'',image:''});SEL=id;saveDraft();fillForm();renderAll()}
-function deleteCard(){const c=curCard();if(!c)return;if(!confirm('이 카드를 삭제할까요?\n'+(c.title||c.id)))return;ISSUE.cards=ISSUE.cards.filter(x=>x.id!==SEL);SEL=ISSUE.cards[0]?.id||null;saveDraft();fillForm();renderAll()}
-function downloadIssue(){const blob=new Blob([JSON.stringify(ISSUE,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='issue.json';a.click();URL.revokeObjectURL(a.href)}
-function resetIssue(){if(!confirm('수정본을 버리고 원래 issue.json으로 되돌릴까요?'))return;localStorage.removeItem('momomoIssueDraft');ISSUE=JSON.parse(JSON.stringify(ORIGINAL));SEL=ISSUE.cards[0]?.id||null;$('editState').textContent='원래대로 되돌림';fillForm();renderAll()}
+function setFilter(s){FILTER=s;renderAll()}
+function fillForm(){const c=curCard()||{};$('f_title').value=c.title||'';$('f_section').value=c.section||c.sec||'activity';if(![...$('f_section').options].some(o=>o.value===$('f_section').value))$('f_section').value='activity';$('f_text').value=c.text||'';$('f_link').value=c.link||'';$('f_link_label').value=c.link_label||'';$('f_state').value=states()[c.id]||'공개'}
+function renderPreview(){const c=curCard();if(!c){$('preview').innerHTML='<p class="note">왼쪽에서 글을 골라주세요.</p>';return}
+ $('preview').innerHTML=`${c.image?`<img src="${esc(c.image)}" alt="" onerror="this.remove()">`:''}<p><span class="badge">${esc(secOf(c))}</span></p><h3>${esc(c.title||'')}</h3><p style="white-space:pre-wrap">${esc(c.text||'')}</p>${c.link?`<a class="btn" href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.link_label||'자세히 보기')} →</a>`:''}`}
+function selectCard(id){SEL=id;fillForm();renderAll()}
+const fieldMap={f_title:'title',f_section:'section',f_text:'text',f_link:'link',f_link_label:'link_label'};
+Object.keys(fieldMap).forEach(id=>{document.addEventListener('input',e=>{if(e.target.id!==id)return;const c=curCard();if(!c)return;c[fieldMap[id]]=e.target.value;if(id==='f_section')c.sec=secName(e.target.value);saveDraft();renderAll()})});
+document.addEventListener('change',e=>{
+ if(e.target.id==='f_state'){const c=curCard();if(!c)return;const st=states();st[c.id]=e.target.value;localStorage.setItem('momomoCardStates',JSON.stringify(st));renderAll();toast('상태를 바꿨어요')}
+ if(e.target.id==='f_photo'){const f=e.target.files[0];const c=curCard();if(!f||!c)return;PREV_PHOTO[c.id]=c.image||'';const r=new FileReader();r.onload=()=>{c.image=r.result;saveDraft();renderAll();toast('사진을 바꿨어요')};r.readAsDataURL(f);e.target.value=''}
+});
+function revertPhoto(){const c=curCard();if(!c)return;if(!(c.id in PREV_PHOTO)){toast('되돌릴 이전 사진이 없어요');return}c.image=PREV_PHOTO[c.id];delete PREV_PHOTO[c.id];saveDraft();renderAll();toast('이전 사진으로 돌아갔어요')}
+function addCard(){const id='card-'+Date.now();ISSUE.cards.unshift({id,section:'activity',sec:'회원활동',title:'새 글 제목',text:'내용을 써주세요.',link:'',link_label:'',image:''});SEL=id;FILTER='전체';saveDraft();fillForm();renderAll();toast('새 글을 만들었어요. 제목부터 바꿔주세요.')}
+function deleteCard(){const c=curCard();if(!c)return;if(!confirm('이 글을 지울까요?\n'+(c.title||'')))return;ISSUE.cards=ISSUE.cards.filter(x=>x.id!==SEL);SEL=ISSUE.cards[0]?.id||null;saveDraft();fillForm();renderAll();toast('지웠어요')}
+function downloadIssue(){const blob=new Blob([JSON.stringify(ISSUE,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='issue.json';a.click();URL.revokeObjectURL(a.href);toast('저장 파일을 받았어요')}
+function resetIssue(){if(!confirm('바꾼 내용을 모두 버리고 처음으로 돌아갈까요?'))return;localStorage.removeItem('momomoIssueDraft');ISSUE=JSON.parse(JSON.stringify(ORIGINAL));SEL=ISSUE.cards[0]?.id||null;PREV_PHOTO={};fillForm();renderAll();toast('처음으로 돌아갔어요')}
 fetch('content/current/issue.json').then(r=>r.json()).then(d=>{
  ORIGINAL=d;const draft=localStorage.getItem('momomoIssueDraft');
  ISSUE=draft?JSON.parse(draft):JSON.parse(JSON.stringify(d));
- if(draft)$('editState').textContent='저장된 수정본 불러옴';
+ if(draft)$('editState').textContent='전에 바꾸던 내용을 불러왔어요.';
  SEL=ISSUE.cards?.[0]?.id||null;fillForm();renderAll();
-}).catch(()=>{$('issueMeta').textContent='issue.json을 불러오지 못했습니다. 로컬 서버에서 열어주세요.'});
+}).catch(()=>{$('issueMeta').textContent='내용을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.'});
+let SLOT_PREV={};
 fetch('assets/photos/slots.json').then(r=>r.json()).then(d=>{
- $('slots').innerHTML=(d.slots||[]).map(s=>`<div class="item"><img class="slotimg" src="${s.web}" alt="${s.label}" onerror="this.remove()"><b>${s.label}</b><p class="note">${s.web}<br>원본 ${s.original}<br>비율 ${s.ratio}</p><label><input type="checkbox" ${s.consent?'checked':''}> 모델·촬영자 동의 확인</label><span class="badge">${s.consent?'교체 가능':'동의 대기 / 플레이스홀더'}</span></div>`).join('');
-}).catch(()=>{$('slots').innerHTML='<p class="note">slots.json을 불러오지 못했습니다.</p>'});
-const chks=[...document.querySelectorAll('.chk')];const savedChk=JSON.parse(localStorage.getItem('momomoChecklist')||'[]');chks.forEach((c,i)=>{c.checked=!!savedChk[i];c.onchange=()=>{localStorage.setItem('momomoChecklist',JSON.stringify(chks.map(x=>x.checked)));updCheck()}});function updCheck(){const n=chks.filter(c=>c.checked).length,p=chks.length?Math.round(n/chks.length*100):0;$('checkProgress').textContent=`진행률 ${p}% (${n}/${chks.length})`;$('checkBar').style.width=p+'%'}updCheck();
-</script><script>document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='uid'||e.target.id==='upw'))login()})</script></body></html>
+ const saved=JSON.parse(localStorage.getItem('momomoSlotPhotos')||'{}');
+ $('slots').innerHTML=(d.slots||[]).map(s=>`<div class="slot"><img id="slotimg-${esc(s.slot)}" src="${esc(saved[s.slot]||s.web)}" alt="${esc(s.label)}" onerror="this.style.display='none'"><h3>${esc(s.label)}</h3>
+ <label class="upload">📷 사진 파일 고르기<input type="file" accept="image/*" onchange="changeSlot('${esc(s.slot)}',this)"></label>
+ <div class="row"><button class="ghost" onclick="revertSlot('${esc(s.slot)}','${esc(s.web)}')">↩️ 이전 사진으로 되돌리기</button></div>
+ <label class="chk"><input type="checkbox" ${s.consent?'checked':''}> 모델과 촬영자 동의를 확인했어요</label></div>`).join('');
+}).catch(()=>{$('slots').innerHTML='<p class="note">사진 목록을 불러오지 못했어요.</p>'});
+function changeSlot(slot,input){const f=input.files[0];if(!f)return;const img=$('slotimg-'+slot);SLOT_PREV[slot]=img.src;const r=new FileReader();r.onload=()=>{img.src=r.result;img.style.display='block';const saved=JSON.parse(localStorage.getItem('momomoSlotPhotos')||'{}');saved[slot]=r.result;try{localStorage.setItem('momomoSlotPhotos',JSON.stringify(saved))}catch(e){toast('사진이 커서 저장이 어려워요. 작은 사진으로 다시 올려주세요.')}toast('사진을 바꿨어요')};r.readAsDataURL(f);input.value=''}
+function revertSlot(slot,orig){const img=$('slotimg-'+slot);img.src=SLOT_PREV[slot]||orig;img.style.display='block';const saved=JSON.parse(localStorage.getItem('momomoSlotPhotos')||'{}');delete saved[slot];localStorage.setItem('momomoSlotPhotos',JSON.stringify(saved));toast('이전 사진으로 돌아갔어요')}
+const chks=[...document.querySelectorAll('.chkbox')];const savedChk=JSON.parse(localStorage.getItem('momomoChecklist')||'[]');chks.forEach((c,i)=>{c.checked=!!savedChk[i];c.onchange=()=>{localStorage.setItem('momomoChecklist',JSON.stringify(chks.map(x=>x.checked)));updCheck()}});
+function updCheck(){const n=chks.filter(c=>c.checked).length,p=chks.length?Math.round(n/chks.length*100):0;$('checkProgress').textContent=`진행률 ${p}% (${n}/${chks.length} 완료)`;$('checkBar').style.width=p+'%'}updCheck();
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='uid'||e.target.id==='upw'))login()});
+</script></body></html>
