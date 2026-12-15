@@ -108,6 +108,7 @@ section{padding:clamp(52px,9vw,104px) clamp(20px,5vw,64px)}
 .card-link{display:inline-block;margin-top:14px;background:var(--red);color:#fff;font-weight:800;
   padding:9px 18px;border-radius:999px;font-size:13.5px}
 .card-link:hover{background:#e3324c}
+.card-period{display:block;margin-top:10px;font-size:13px;font-weight:800;color:var(--red-d)}
 .card-credit{display:block;margin-top:10px;font-size:12px;color:var(--muted);letter-spacing:.04em}
 .sheet-credit{display:none;margin-top:14px;font-size:13px;color:var(--muted);letter-spacing:.04em}
 .sheet-link{display:none;margin-top:22px;background:var(--red);color:#fff;font-weight:800;
@@ -655,6 +656,7 @@ function cardHTML(c){
   return `<article class="card" data-card="${escHtml(c.id)}" tabindex="0" role="button" aria-label="${escHtml(c.title||"")}">
     ${plateHTML(c)}
     <span class="body" style="display:block">${hasImg?`<h3>${escHtml(c.title||"")}</h3>`:""}
+    ${periodLabel(c)?`<span class="card-period">🗓️ ${escHtml(periodLabel(c))}</span>`:""}
     <p>${escHtml(excerptOf(c))}…</p>
     <span class="foot"><span>${escHtml(c.foot||"")}</span><em>${escHtml(c.state||"")}</em></span>${c.credit?`<span class="card-credit">${escHtml(c.credit)}</span>`:""}${subLinksHTML(c)}</span></article>`;
 }
@@ -694,6 +696,30 @@ function baseDate(){
   if(pub&&pub>base) base=pub;
   return base;
 }
+/* 구인·일정 기간 표시: 2026.12.19(토) 14:00 ~ 16:00 / 2026.12.15 ~ 2026.12.21 */
+function fmtPeriodDate(v){
+  const m=String(v||"").match(/^(20\d{2})-(\d{2})-(\d{2})/); if(!m) return "";
+  const d=new Date(+m[1],+m[2]-1,+m[3]);
+  return `${m[1]}.${m[2]}.${m[3]}(${"일월화수목금토"[d.getDay()]})`;
+}
+function periodLabel(c){
+  if(!c) return "";
+  const sd=fmtPeriodDate(c.start_date), ed=fmtPeriodDate(c.end_date);
+  const st=String(c.start_time||"").slice(0,5), et=String(c.end_time||"").slice(0,5);
+  const datePart=sd&&ed&&sd!==ed?`${sd} ~ ${ed}`:(sd||ed);
+  const timePart=st&&et?`${st} ~ ${et}`:(st||et);
+  return [datePart,timePart].filter(Boolean).join(" ");
+}
+/* 기간 종료 시점: 종료일(+종료시간, 없으면 그날 끝). 일정은 종료일이 없으면 시작일 하루로 본다. */
+function periodEnd(c){
+  const isJobs=c.grid==="grid-jobs"||c.section==="jobs"||c.section==="recruit"||c.sec==="구인";
+  const dateStr=c.end_date||(isJobs?null:c.start_date);
+  if(!dateStr) return null;
+  const m=String(dateStr).match(/^(20\d{2})-(\d{2})-(\d{2})/); if(!m) return null;
+  const t=String(c.end_time||"").match(/^(\d{2}):(\d{2})/);
+  return t?new Date(+m[1],+m[2]-1,+m[3],+t[1],+t[2],59)
+          :new Date(+m[1],+m[2]-1,+m[3],23,59,59);
+}
 function isScheduleCard(c){
   return c.grid==="grid-schedule"||c.section==="schedule"||c.sec==="일정안내";
 }
@@ -727,6 +753,8 @@ const DONE_STATES=new Set(["마감","종료","완료","모집마감","신청마�
   "행사종료","일정종료","closed","done","ended","finished","complete","completed"]);
 function isCompleted(c){
   if(c.closed||c.completed||c.done) return true;
+  /* 구인·일정 기간이 끝났으면 자동 숨김 (완료 처리와 연동) */
+  if(isAutoCard(c)){const pe=periodEnd(c); if(pe&&pe<baseDate()) return true;}
   if(DONE_STATES.has(String(c.state||"").trim().toLowerCase())) return true;
   if(DONE_STATES.has(String(c.status||"").trim().toLowerCase())) return true;
   const title=String(c.title||""), body=String(c.text||"");
@@ -832,6 +860,8 @@ function postToCard(post,i){
     /* 카드 대표이미지 = 대표로 지정한 사진 */
     image:(cover?cover.url:"")||post.image_url||"",images,credit:post.author_name||"",
     allowZoom:post.allow_zoom===true, /* 기본 확대 안 함 */
+    start_date:post.start_date||null,end_date:post.end_date||null,
+    start_time:post.start_time||null,end_time:post.end_time||null,
     thumbnail:post.thumbnail_url||"",pdf:post.pdf_url||""};
 }
 function mergeDbCards(){
@@ -885,7 +915,8 @@ function render(){
   if(c.pdf&&isSafeUrl(c.pdf)&&!String(c.text||"").includes(c.pdf))
     bodyHtml+=mediaHTML(c.pdf,"첨부 PDF",false);
   document.getElementById("sheetText").innerHTML=bodyHtml;
-  document.getElementById("sheetMeta").textContent=[c.meta,c.foot].filter(Boolean).join(" · ");
+  document.getElementById("sheetMeta").textContent=
+    [periodLabel(c)?"🗓️ "+periodLabel(c):"",c.meta,c.foot].filter(Boolean).join(" · ");
   const sc=document.getElementById("sheetCredit"); if(sc){sc.textContent=c.credit||"";sc.style.display=c.credit?"block":"none";}
   const sl=document.getElementById("sheetLink");
   if(c.link&&isSafeUrl(c.link)&&!(isImageUrl(c.link)&&!c.allowZoom)){sl.href=c.link;sl.textContent=(c.link_label||"자세히 보기")+" →";sl.style.display="inline-block";}

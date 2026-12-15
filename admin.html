@@ -35,7 +35,7 @@ code{background:#24161c;color:#fff;padding:14px;display:block;border-radius:12px
 .navlist{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));max-height:264px}
 .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}.formgrid .full{grid-column:1/-1}
 @media(max-width:640px){.formgrid{grid-template-columns:1fr}}
-label.biglabel{margin:12px 0 5px;font-size:17px}input,select,textarea{padding:11px 12px}textarea{min-height:110px}.acc .body{padding:2px 16px 16px}.acc>button{padding:15px 16px;font-size:19px}.card{padding:16px}
+label.biglabel{margin:12px 0 5px;font-size:17px}input,select,textarea{padding:11px 12px}textarea{min-height:230px;line-height:1.65;resize:vertical}.acc .body{padding:2px 16px 16px}.acc>button{padding:15px 16px;font-size:19px}.card{padding:16px}
 @media(min-width:1200px){.slots{grid-template-columns:repeat(3,1fr)}}
 #loginView{min-height:100svh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#c8102e,#5c0a1e)}
 #loginView .card{width:min(520px,100%);margin:0}
@@ -113,7 +113,15 @@ body.role-review .readonly-note{display:block}
 <div><label class="biglabel">제목</label><input id="f_title" placeholder="예: 팝콘의 촬영 후기"></div>
 <div><label class="biglabel">종류</label>
 <select id="f_section"><option value="activity">회원활동</option><option value="gallery">갤러리</option><option value="회원현황">회원현황</option><option value="일정안내">일정안내</option><option value="구인">구인</option><option value="투고란">투고란</option></select></div>
-<div class="full"><label class="biglabel">내용</label><p class="help">읽는 사람이 볼 글을 써주세요. 링크 주소를 넣으면 자동으로 클릭되는 링크가 되고 새 창으로 열려요. 이미지 주소는 본문에 사진으로, PDF 주소는 미리보기로 보여요. 목록은 한 줄에 하나씩 적어주세요. 구인·일정 글에 “모집 마감”, “종료”처럼 적거나 마감일이 지나면 공개 화면에서 자동으로 숨겨져요.</p><textarea id="f_text"></textarea></div>
+<div class="full"><label class="biglabel">내용</label><p class="help">읽는 사람이 볼 글을 써주세요. 링크 주소를 넣으면 자동으로 클릭되는 링크가 되고 새 창으로 열려요. 이미지 주소는 본문에 사진으로, PDF 주소는 미리보기로 보여요. 목록은 한 줄에 하나씩 적어주세요. 구인·일정 글에 “모집 마감”, “종료”처럼 적거나 마감일이 지나면 공개 화면에서 자동으로 숨겨져요.</p><textarea id="f_text" rows="10"></textarea></div>
+<div class="full hidden" id="f_period"><label class="biglabel">기간 (구인·일정안내)</label>
+<p class="help">구인·일정안내 글에만 보여요. 종료일이 지나면 공개 화면에서 자동으로 숨겨져요. 시간은 넣지 않아도 돼요.</p>
+<div class="formgrid">
+<div><label class="biglabel">시작일</label><input type="date" id="f_start_date"></div>
+<div><label class="biglabel">종료일</label><input type="date" id="f_end_date"></div>
+<div><label class="biglabel">시작시간 (옵션)</label><input type="time" id="f_start_time"></div>
+<div><label class="biglabel">종료시간 (옵션)</label><input type="time" id="f_end_time"></div>
+</div></div>
 <div class="full"><label class="biglabel">사진 여러 장</label>
 <p class="help">사진을 여러 장 올릴 수 있어요(최대 10장). <b>★ 대표로 지정</b>한 사진이 카드 대표이미지가 돼요. 순서는 끌어서 바꾸거나 ↑↓ 버튼으로 바꿔요. 파일 사진은 가로 1200px 이하로 줄여서 저장하니 원본보다 작아져요. 주소로 추가하면 원본 주소 그대로 써요.</p>
 <div class="imgmgr">
@@ -150,7 +158,15 @@ body.role-review .readonly-note{display:block}
 <div class="formgrid"><div><label class="biglabel">제목</label><input id="db_title" maxlength="200" placeholder="예: 팝콘의 촬영 후기"></div>
 <div><label class="biglabel">종류</label>
 <select id="db_section"><option value="activity">회원활동</option><option value="schedule">일정안내</option><option value="jobs">구인</option><option value="gallery">갤러리</option><option value="submit">투고란</option><option value="members">회원현황</option></select></div>
-<div class="full"><label class="biglabel">내용</label><textarea id="db_body" maxlength="10000" placeholder="읽는 사람이 볼 글을 써주세요"></textarea></div>
+<div class="full"><label class="biglabel">내용</label><textarea id="db_body" rows="10" maxlength="10000" placeholder="읽는 사람이 볼 글을 써주세요"></textarea></div>
+<div class="full hidden" id="db_period"><label class="biglabel">기간 (구인·일정안내)</label>
+<p class="help">구인·일정안내 글에만 보여요. 종료일이 지나면 공개 화면에서 자동으로 숨겨져요. 시간은 넣지 않아도 돼요.</p>
+<div class="formgrid">
+<div><label class="biglabel">시작일</label><input type="date" id="db_start_date"></div>
+<div><label class="biglabel">종료일</label><input type="date" id="db_end_date"></div>
+<div><label class="biglabel">시작시간 (옵션)</label><input type="time" id="db_start_time"></div>
+<div><label class="biglabel">종료시간 (옵션)</label><input type="time" id="db_end_time"></div>
+</div></div>
 <div class="full"><label class="biglabel">사진 여러 장</label>
 <p class="help">회원활동 등 모든 종류에서 사진을 여러 장 올릴 수 있어요(최대 10장). <b>★ 대표로 지정</b>한 사진이 카드 대표이미지가 돼요. 순서는 끌어서 바꾸거나 ↑↓ 버튼으로 바꿔요. 파일 사진은 가로 1200px 이하, 한 장 약 300KB 이하로 줄여서 DB에 저장해요. 큰 원본이 필요하면 주소로 추가하세요.</p>
 <div class="imgmgr">
@@ -277,7 +293,7 @@ function applyRole(){const role=$('role').value,allowed=ROLE_MENUS[role]||[];
  if(!document.querySelector('.acc.open:not(.hidden)')&&allowed[0])$(allowed[0]).classList.add('open');
  document.body.classList.toggle('role-review',role==='검수');
  const ro=role==='검수';
- ['f_title','f_section','f_text','f_link','f_link_label','f_photos','f_image_url','btnAddImageUrl','f_zoom','f_pdf','f_pdf_file','btnAdd','btnDelete','btnSave','btnReset','btnRevertPhoto'].forEach(id=>{const el=$(id);if(el)el.disabled=ro});
+ ['f_title','f_section','f_text','f_link','f_link_label','f_photos','f_image_url','btnAddImageUrl','f_zoom','f_pdf','f_pdf_file','f_start_date','f_end_date','f_start_time','f_end_time','btnAdd','btnDelete','btnSave','btnReset','btnRevertPhoto'].forEach(id=>{const el=$(id);if(el)el.disabled=ro});
  $('photoUpload').style.opacity=ro?.45:1;$('photoUpload').style.pointerEvents=ro?'none':'auto';
  $('tabNew').classList.toggle('hidden',ro);if(ro)switchPostPane('edit');$('roleNote').textContent=ROLE_NOTES[role]||''}
 function renderRole(){applyRole();toast('역할: '+$('role').value)}
@@ -389,7 +405,7 @@ function renderAll(){
 function setFilter(s){FILTER=s;renderAll()}
 $('sectionTabs').addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(b)setFilter(b.dataset.filter)});
 $('navList').addEventListener('click',e=>{const b=e.target.closest('[data-select]');if(b)selectCard(b.dataset.select)});
-function fillForm(){const c=curCard()||{};$('f_title').value=c.title||'';$('f_section').value=c.section||c.sec||'activity';if(![...$('f_section').options].some(o=>o.value===$('f_section').value))$('f_section').value='activity';$('f_text').value=c.text||'';$('f_link').value=c.link||'';$('f_link_label').value=c.link_label||'';$('f_state').value=states()[c.id]||c.state||c.status||'공개';$('f_zoom').checked=c.allow_zoom===true;$('f_pdf').value=c.pdf||'';$('f_thumb_state').textContent='PDF를 고르면 첫 페이지 썸네일이 위 사진 목록에 들어가요. 목록에서 ★ 대표로 지정할 수 있어요.';renderImageManager('edit')}
+function fillForm(){const c=curCard()||{};$('f_title').value=c.title||'';$('f_section').value=c.section||c.sec||'activity';if(![...$('f_section').options].some(o=>o.value===$('f_section').value))$('f_section').value='activity';$('f_text').value=c.text||'';$('f_link').value=c.link||'';$('f_link_label').value=c.link_label||'';$('f_state').value=states()[c.id]||c.state||c.status||'공개';$('f_zoom').checked=c.allow_zoom===true;$('f_start_date').value=c.start_date||'';$('f_end_date').value=c.end_date||'';$('f_start_time').value=(c.start_time||'').slice(0,5);$('f_end_time').value=(c.end_time||'').slice(0,5);togglePeriod();$('f_pdf').value=c.pdf||'';$('f_thumb_state').textContent='PDF를 고르면 첫 페이지 썸네일이 위 사진 목록에 들어가요. 목록에서 ★ 대표로 지정할 수 있어요.';renderImageManager('edit')}
 
 /* ---- 사진 여러 장 관리 (기존 글/새 글 공용) ----
    images: [{url, cover}] — cover(대표) 정확히 1장, 카드 대표이미지로 쓰인다.
@@ -537,6 +553,34 @@ async function addImageFiles(kind,files){
  if(added){setImages(kind,imgs);toast('사진 '+added+'장을 추가했어요. 대표 사진을 확인해 주세요')}
 }
 const safeHref=u=>/^(https?:\/\/|assets\/|content\/)/.test(String(u||''))?u:'';
+/* ---- 구인·일정 기간 (시작일/종료일/시작시간/종료시간) ---- */
+function periodVisible(which){
+ const sec=which==='new'?$('db_section').value:$('f_section').value;
+ return ['jobs','schedule','구인','일정안내'].includes(sec);
+}
+function togglePeriod(){
+ $('f_period').classList.toggle('hidden',!periodVisible('edit'));
+ $('db_period').classList.toggle('hidden',!periodVisible('new'));
+}
+function readPeriod(prefix){
+ const v=id=>$(prefix+'_'+id).value||null;
+ return {start_date:v('start_date'),end_date:v('end_date'),
+   start_time:(v('start_time')||'').slice(0,5)||null,end_time:(v('end_time')||'').slice(0,5)||null};
+}
+function periodError(per){
+ if(per.start_date&&per.end_date&&per.end_date<per.start_date)return '종료일이 시작일보다 빨라요. 기간을 확인해 주세요.';
+ if(per.start_date&&per.start_date===per.end_date&&per.start_time&&per.end_time&&per.end_time<per.start_time)
+  return '같은 날인데 종료시간이 시작시간보다 빨라요. 시간을 확인해 주세요.';
+ return '';
+}
+function periodLabel(per){
+ if(!per)return '';
+ const d=v=>v?v.replaceAll('-','.'):'';
+ const parts=[];
+ if(per.start_date||per.end_date)parts.push([d(per.start_date),d(per.end_date)].filter(Boolean).join(' ~ '));
+ if(per.start_time||per.end_time)parts.push([per.start_time,per.end_time].filter(Boolean).join(' ~ '));
+ return parts.join(' ');
+}
 function previewHTML(o){
  const imgs=normalizeImages(o.images);
  const cover=imgs.find(x=>x.cover);
@@ -544,6 +588,7 @@ function previewHTML(o){
  return `${img?`<img class="pv-img" src="${esc(img)}" alt="" onerror="this.remove()">`:''}
  ${!img&&o.pdf?'<p><span class="badge">PDF</span></p>':''}
  <p><span class="badge">${esc(o.sec||'')}</span> <span class="badge">${o.allow_zoom?'사진 확대 허용':'사진 확대 안 함'}</span></p>
+ ${periodLabel(o.period)?`<p><span class="badge">🗓️ ${esc(periodLabel(o.period))}</span></p>`:''}
  <h3>${esc(o.title||'제목 없음')}</h3><p class="pv-body">${esc(o.text||'')}</p>
  ${imgs.length?`<p><span class="badge">사진 ${imgs.length}장</span></p><div class="pv-gallery">${imgs.map(x=>`<figure>${x.cover?'<span class="cover-badge">★ 대표 사진</span>':''}<img src="${esc(x.url)}" alt="" onerror="this.closest('figure').remove()"></figure>`).join('')}</div>`:''}
  ${safeHref(o.link)?`<a class="btn" href="${esc(o.link)}" target="_blank" rel="noopener noreferrer">${esc(o.link_label||'자세히 보기')} →</a>`:''}
@@ -553,10 +598,12 @@ function openPreview(which){
  let o;
  if(which==='new'){
   o={sec:$('db_section').selectedOptions[0]?.textContent||'',title:$('db_title').value,text:$('db_body').value,
-     image:'',images:DB_IMAGES,thumbnail:'',pdf:$('db_pdf').value.trim(),allow_zoom:$('db_zoom').checked};
+     image:'',images:DB_IMAGES,thumbnail:'',pdf:$('db_pdf').value.trim(),allow_zoom:$('db_zoom').checked,
+     period:periodVisible('new')?readPeriod('db'):null};
  }else{
   const c=curCard(); if(!c){toast('먼저 글을 골라주세요');return}
-  o={sec:secOf(c),title:c.title,text:c.text,image:c.image,images:imagesOf('edit'),thumbnail:c.thumbnail,pdf:c.pdf,link:c.link,link_label:c.link_label,allow_zoom:c.allow_zoom===true};
+  o={sec:secOf(c),title:c.title,text:c.text,image:c.image,images:imagesOf('edit'),thumbnail:c.thumbnail,pdf:c.pdf,link:c.link,link_label:c.link_label,allow_zoom:c.allow_zoom===true,
+     period:periodVisible('edit')?{start_date:c.start_date||null,end_date:c.end_date||null,start_time:c.start_time||null,end_time:c.end_time||null}:null};
  }
  $('pvContent').innerHTML=previewHTML(o);
  $('pvOverlay').classList.add('open');document.body.style.overflow='hidden';
@@ -566,13 +613,13 @@ $('pvOverlay').addEventListener('click',e=>{if(e.target.id==='pvOverlay')closePr
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePreview()});
 function renderPreview(){/* 상시 미리보기 없음 — 미리보기 버튼 팝업으로만 표시 */}
 function selectCard(id){SEL=id;fillForm();renderAll()}
-const fieldMap={f_title:'title',f_section:'section',f_text:'text',f_link:'link',f_link_label:'link_label',f_pdf:'pdf'};
+const fieldMap={f_title:'title',f_section:'section',f_text:'text',f_link:'link',f_link_label:'link_label',f_pdf:'pdf',f_start_date:'start_date',f_end_date:'end_date',f_start_time:'start_time',f_end_time:'end_time'};
 let renderTimer=null;
 function scheduleRender(){clearTimeout(renderTimer);renderTimer=setTimeout(renderAll,250)}
 document.addEventListener('input',e=>{
  const id=e.target.id; if(!(id in fieldMap)||isReview())return;
  const c=curCard(); if(!c)return;
- c[fieldMap[id]]=e.target.value; if(id==='f_section')c.sec=secName(e.target.value);
+ c[fieldMap[id]]=e.target.value||null; if(id==='f_section'){c.sec=secName(e.target.value);togglePeriod()}
  saveDraft(); scheduleRender();
 });
 document.addEventListener('change',e=>{
@@ -590,7 +637,7 @@ document.addEventListener('change',e=>{
 function revertPhoto(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const c=curCard();if(!c)return;if(!(c.id in PREV_PHOTO)){toast('되돌릴 이전 사진이 없어요');return}
  try{setImages('edit',JSON.parse(PREV_PHOTO[c.id]||'[]'))}catch(_){c.image=PREV_PHOTO[c.id];c.images=c.image?[{url:c.image,cover:true}]:[];saveDraft();renderImageManager('edit')}
  delete PREV_PHOTO[c.id];renderAll();toast('이전 사진으로 돌아갔어요')}
-function addCard(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const id='card-'+Date.now();ISSUE.cards.unshift({id,section:'activity',sec:'회원활동',title:'새 글 제목',text:'내용을 써주세요.',link:'',link_label:'',image:'',images:[],allow_zoom:false,pdf:'',thumbnail:''});SEL=id;FILTER='전체';saveDraft();fillForm();renderAll();toast('새 글을 만들었어요. 제목부터 바꿔주세요.')}
+function addCard(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const id='card-'+Date.now();ISSUE.cards.unshift({id,section:'activity',sec:'회원활동',title:'새 글 제목',text:'내용을 써주세요.',link:'',link_label:'',image:'',images:[],allow_zoom:false,pdf:'',thumbnail:'',start_date:null,end_date:null,start_time:null,end_time:null});SEL=id;FILTER='전체';saveDraft();fillForm();renderAll();toast('새 글을 만들었어요. 제목부터 바꿔주세요.')}
 function deleteCard(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const c=curCard();if(!c)return;if(!confirm('이 글을 지울까요?\n'+(c.title||'')))return;ISSUE.cards=ISSUE.cards.filter(x=>x.id!==SEL);SEL=ISSUE.cards[0]?.id||null;saveDraft();fillForm();renderAll();toast('지웠어요')}
 function downloadIssue(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const blob=new Blob([JSON.stringify(ISSUE,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='issue.json';a.click();URL.revokeObjectURL(a.href);toast('저장 파일을 받았어요')}
 function resetIssue(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}if(!confirm('바꾼 내용을 모두 버리고 처음으로 돌아갈까요?'))return;localStorage.removeItem('momomoIssueDraft');ISSUE=JSON.parse(JSON.stringify(ORIGINAL));SEL=ISSUE.cards[0]?.id||null;PREV_PHOTO={};fillForm();renderAll();toast('처음으로 돌아갔어요')}
@@ -617,7 +664,7 @@ function updCheck(){const n=chks.filter(c=>c.checked).length,p=chks.length?Math.
 
 /* ---- 새 글 올리기 (DB, POST /api/posts) ---- */
 function dbTokenState(){const el=$('dbTokenStatus');if(el)el.textContent=localStorage.getItem('momomoAdminToken')?'🔑 글쓰기 열쇠: 등록됨 (값은 보이지 않아요)':'🔑 글쓰기 열쇠: 아직 등록 안 됨'}
-function saveDbToken(){const v=$('dbToken').value.trim();if(!v){toast('열쇠를 붙여넣어 주세요');return}localStorage.setItem('momomoAdminToken',v);$('dbToken').value='';dbTokenState();renderImageManager('new');toast('열쇠를 이 브라우저에 저장했어요')}
+function saveDbToken(){const v=$('dbToken').value.trim();if(!v){toast('열쇠를 붙여넣어 주세요');return}localStorage.setItem('momomoAdminToken',v);$('dbToken').value='';dbTokenState();renderImageManager('new');togglePeriod();toast('열쇠를 이 브라우저에 저장했어요')}
 function clearDbToken(){localStorage.removeItem('momomoAdminToken');$('dbToken').value='';dbTokenState();renderImageManager('new');toast('열쇠를 지웠어요')}
 async function submitDbPost(){
  if(isReview()){toast('검수 역할은 글을 올릴 수 없어요');return}
@@ -628,6 +675,9 @@ async function submitDbPost(){
  if(typed){localStorage.setItem('momomoAdminToken',typed);$('dbToken').value='';dbTokenState()}
  const token=localStorage.getItem('momomoAdminToken')||'';
  if(!token){toast('글쓰기 열쇠를 먼저 등록해 주세요');$('dbPostState').textContent='아래 “글쓰기 열쇠”를 펼쳐 열쇠를 붙여넣고 저장한 뒤 다시 눌러주세요.';return}
+ const period=periodVisible('new')?readPeriod('db'):{start_date:null,end_date:null,start_time:null,end_time:null};
+ const perErr=periodError(period);
+ if(perErr){toast(perErr);$('dbPostState').textContent=perErr;return}
  const status=$('db_status').value,btn=$('btnDbPost');
  btn.disabled=true;$('dbPostState').textContent='저장하는 중…';
  try{
@@ -635,13 +685,14 @@ async function submitDbPost(){
    body:JSON.stringify({title,body,section:$('db_section').value,status,
     image_url:null,pdf_url:$('db_pdf').value.trim()||null,
     thumbnail_url:null,allow_zoom:$('db_zoom').checked,
-    images:normalizeImages(DB_IMAGES)})});
+    images:normalizeImages(DB_IMAGES),...period})});
   const data=await r.json().catch(()=>null);
   if(r.ok&&data&&data.ok){
    $('db_title').value='';$('db_body').value='';$('db_pdf').value='';$('db_zoom').checked=false;DB_IMAGES=[];renderImageManager('new');
+   ['db_start_date','db_end_date','db_start_time','db_end_time'].forEach(id=>$(id).value='');
    $('db_thumb_state').textContent='아직 첨부한 PDF가 없어요.';
    $('dbPostState').textContent=(status==='public'?'저장됐어요. 공개 매거진에 새 글로 보여요.':'저장됐어요. 지금 상태에서는 공개 매거진에 보이지 않아요.')
-    +(data.warning==='images_sql_not_applied'?' 다만 사진 여러 장은 DB SQL(images.sql) 실행 후부터 저장돼요. 대표 사진은 반영됐어요.':data.warning?' 다만 확대·썸네일 설정은 DB SQL(zoom_thumbnail.sql) 실행 후부터 반영돼요.':'');
+    +(data.warning==='period_sql_not_applied'?' 다만 기간은 DB SQL(period.sql) 실행 후부터 저장돼요.':data.warning==='images_sql_not_applied'?' 다만 사진 여러 장은 DB SQL(images.sql) 실행 후부터 저장돼요. 대표 사진은 반영됐어요.':data.warning?' 다만 확대·썸네일 설정은 DB SQL(zoom_thumbnail.sql) 실행 후부터 반영돼요.':'');
    toast('새 글을 저장했어요');
   }else if(r.status===401){
    $('dbPostState').textContent='열쇠가 맞지 않아요. 열쇠를 지우고 다시 등록해 주세요.';toast('열쇠가 맞지 않아요');
@@ -679,6 +730,7 @@ async function makePdfThumb(file){
  return canvas.toDataURL('image/jpeg',0.82);
 }
 document.addEventListener('change',e=>{
+ if(e.target.id==='db_section')togglePeriod();
  if(e.target.id==='db_pdf_file'){const f=e.target.files[0];e.target.value='';if(!f)return;
   $('db_thumb_state').textContent='PDF 첫 페이지 썸네일을 만드는 중…';
   makePdfThumb(f).then(t=>{
