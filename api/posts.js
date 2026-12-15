@@ -15,7 +15,7 @@
 'use strict';
 
 const crypto = require('crypto');
-const { verifyAdmin } = require('./_adminAuth');
+const { verifyAdmin, rateLimited } = require('./_adminAuth');
 
 const MAX_TITLE_LENGTH = 200;
 const MAX_BODY_LENGTH = 10000;
@@ -26,7 +26,11 @@ const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
 const ALLOWED_STATUSES = ['draft', 'review', 'public', 'private'];
 const SELECT_COLUMNS =
+  'id,title,body,section,author_name,status,image_url,allow_zoom,thumbnail_url,pdf_url,created_at,updated_at';
+// zoom_thumbnail.sql 실행 전(컬럼 없음)에도 목록이 깨지지 않게 폴백한다.
+const LEGACY_SELECT_COLUMNS =
   'id,title,body,section,author_name,status,image_url,created_at,updated_at';
+const MAX_THUMBNAIL_LENGTH = 300000; // PDF 첫 페이지/사진 썸네일 data URL 상한
 
 function supabaseConfig() {
   const url = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
@@ -41,9 +45,9 @@ function supabaseConfig() {
   return { url, key };
 }
 
-function sendJson(res, status, payload) {
+function sendJson(res, status, payload, cacheControl) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Cache-Control', cacheControl || 'no-store');
   return res.status(status).json(payload);
 }
 
@@ -73,7 +77,8 @@ function supabaseHeaders(key, extra) {
 }
 
 async function supabaseRequest(config, path, options) {
-  const response = await fetch(config.url + '/rest/v1/' + path, options);
+  const response = await fetch(config.url + '/rest/v1/' + path,
+    Object.assign({ signal: AbortSignal.timeout(8000) }, options));
   const text = await response.text();
   let data = null;
   if (text) {
@@ -124,23 +129,10 @@ function isValidImageUrl(value) {
   }
 }
 
-// 길이 차이로 정보가 새지 않도록 해시끼리 상수 시간 비교한다.
-function tokenMatches(provided, expected) {
-  if (!provided || !expected) return false;
-  const a = crypto.createHash('sha256').update(provided).digest();
-  const b = crypto.createHash('sha256').update(expected).digest();
-  return crypto.timingSafeEqual(a, b);
-}
-
-function providedAdminToken(req) {
-  const headers = req.headers || {};
-  const direct = headers['x-admin-token'];
-  if (typeof direct === 'string' && direct.trim()) return direct.trim();
-  const auth = headers.authorization || headers.Authorization;
-  if (typeof auth === 'string' && /^Bearer\s+/i.test(auth)) {
-    return auth.replace(/^Bearer\s+/i, '').trim();
-  }
-  return '';
+function isValidThumbnail(value) {
+  if (value.length > MAX_THUMBNAIL_LENGTH) return false;
+  if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) return true;
+  return isValidImageUrl(value);
 }
 
 function parseBody(req) {
@@ -184,6 +176,14 @@ async function handleGet(req, res, config) {
       method: 'GET',
       headers: supabaseHeaders(config.key),
     });
+    if (!result.response.ok) {
+      // 새 컬럼이 아직 없으면(SQL 미실행) 기존 컬럼으로 재시도
+      params.set('select', LEGACY_SELECT_COLUMNS);
+      result = await supabaseRequest(config, 'posts?' + params.toString(), {
+        method: 'GET',
+        headers: supabaseHeaders(config.key),
+      });
+    }
   } catch (_) {
     return upstreamError(res, 'GET posts', 'network');
   }
@@ -192,14 +192,33 @@ async function handleGet(req, res, config) {
     return upstreamError(res, 'GET posts', result.response.status);
   }
 
-  return sendJson(res, 200, {
-    ok: true,
-    configured: true,
-    posts: result.data,
-  });
+  const payload = { ok: true, configured: true, posts: result.data };
+  const etag = '"' + crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex').slice(0, 32) + '"';
+  res.setHeader('ETag', etag);
+  // 공개 목록은 CDN에서 짧게 캐시 (새 글 반영 최대 ~15초 지연, stale 허용)
+  const cache = 'public, s-maxage=15, stale-while-revalidate=120';
+  if ((req.headers || {})['if-none-match'] === etag) {
+    res.setHeader('Cache-Control', cache);
+    return res.status(304).end();
+  }
+  return sendJson(res, 200, payload, cache);
 }
 
 async function handlePost(req, res, config) {
+  if (rateLimited(req, 'posts-post', 30, 10 * 60 * 1000)) {
+    return sendJson(res, 429, { ok: false, error: 'rate_limited', message: '시도가 너무 많아요. 잠시 후 다시 해주세요.' });
+  }
+  // 인증을 먼저 확인해 비인증 요청이 검증 로직을 타지 않게 한다.
+  const auth = await verifyAdmin(req, config);
+  if (!auth.configured) {
+    return sendJson(res, 503, {
+      ok: false, configured: true, error: 'admin_not_configured',
+      message: '관리자 열쇠가 설정되지 않아 포스팅을 받지 않습니다.',
+    });
+  }
+  if (!auth.ok) {
+    return sendJson(res, 401, { ok: false, error: 'unauthorized', message: '관리자 토큰이 올바르지 않습니다.' });
+  }
   const body = parseBody(req);
   if (body === null) {
     return sendJson(res, 400, {
@@ -226,6 +245,16 @@ async function handlePost(req, res, config) {
   const imageUrl =
     typeof body.image_url === 'string' && body.image_url.trim()
       ? body.image_url.trim()
+      : null;
+  // 사진 확대 허용: 명시적으로 true일 때만 허용 (기본 확대 안 함)
+  const allowZoom = body.allow_zoom === true;
+  const thumbnailUrl =
+    typeof body.thumbnail_url === 'string' && body.thumbnail_url.trim()
+      ? body.thumbnail_url.trim()
+      : null;
+  const pdfUrl =
+    typeof body.pdf_url === 'string' && body.pdf_url.trim()
+      ? body.pdf_url.trim()
       : null;
 
   if (!title || title.length > MAX_TITLE_LENGTH) {
@@ -270,22 +299,16 @@ async function handlePost(req, res, config) {
       message: '이미지 주소가 올바르지 않습니다.',
     });
   }
-
-  // 관리자 열쇠: DB(admin_keys 해시) 우선, 없으면 ADMIN_TOKEN 환경변수 폴백.
-  const auth = await verifyAdmin(req, config);
-  if (!auth.configured) {
-    return sendJson(res, 503, {
-      ok: false,
-      configured: true,
-      error: 'admin_not_configured',
-      message: '관리자 열쇠가 설정되지 않아 포스팅을 받지 않습니다.',
+  if (thumbnailUrl && !isValidThumbnail(thumbnailUrl)) {
+    return sendJson(res, 400, {
+      ok: false, error: 'invalid_thumbnail_url',
+      message: '썸네일이 올바르지 않거나 너무 큽니다.',
     });
   }
-  if (!auth.ok) {
-    return sendJson(res, 401, {
-      ok: false,
-      error: 'unauthorized',
-      message: '관리자 토큰이 올바르지 않습니다.',
+  if (pdfUrl && (!isValidImageUrl(pdfUrl) || !/\.pdf($|[?#])/i.test(pdfUrl))) {
+    return sendJson(res, 400, {
+      ok: false, error: 'invalid_pdf_url',
+      message: 'PDF 주소가 올바르지 않습니다.',
     });
   }
 
@@ -303,12 +326,31 @@ async function handlePost(req, res, config) {
         author_name: authorName,
         status,
         image_url: imageUrl,
+        allow_zoom: allowZoom,
+        thumbnail_url: thumbnailUrl,
+        pdf_url: pdfUrl,
       }),
     });
   } catch (_) {
     return upstreamError(res, 'POST posts', 'network');
   }
 
+  let warning;
+  if (!result.response.ok) {
+    // 새 컬럼이 아직 없으면(SQL 미실행) 기존 필드만으로 저장하고 경고한다.
+    try {
+      result = await supabaseRequest(config, 'posts', {
+        method: 'POST',
+        headers: supabaseHeaders(config.key, { Prefer: 'return=representation' }),
+        body: JSON.stringify({
+          title, body: text, section, author_name: authorName, status, image_url: imageUrl,
+        }),
+      });
+      warning = 'zoom_thumbnail_sql_not_applied';
+    } catch (_) {
+      return upstreamError(res, 'POST posts', 'network');
+    }
+  }
   if (!result.response.ok || !Array.isArray(result.data) || !result.data[0]) {
     return upstreamError(res, 'POST posts', result.response.status);
   }
@@ -317,6 +359,7 @@ async function handlePost(req, res, config) {
     ok: true,
     configured: true,
     post: result.data[0],
+    ...(warning ? { warning } : {}),
   });
 }
 

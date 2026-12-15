@@ -3,11 +3,7 @@
 'use strict';
 
 function dbConfigured() {
-  return Boolean(
-    process.env.DATABASE_URL ||
-    process.env.SUPABASE_URL ||
-    process.env.POSTGRES_URL
-  );
+  return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
 module.exports = function handler(req, res) {
