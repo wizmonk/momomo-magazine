@@ -224,11 +224,17 @@ body.role-review .readonly-note{display:block}
 <label class="chk"><input type="checkbox" class="chkbox"> 일요일 저녁, 최신 카톡 대화 반영하기</label>
 <label class="chk"><input type="checkbox" class="chkbox"> 이번 호 주제와 배경 사진 바꾸기</label>
 <label class="chk"><input type="checkbox" class="chkbox"> 실제 사진 동의 확인하고 사진 바꾸기</label>
-<label class="chk"><input type="checkbox" class="chkbox"> 지난 호를 그대로 보관하기</label>
+<label class="chk"><input type="checkbox" class="chkbox"> 지난 호를 HTML로 말아 구글드라이브에 보관하기</label>
 <label class="chk"><input type="checkbox" class="chkbox"> 월요일 오전 10시, 공개됐는지 확인하기</label>
 <div class="row">
 <a class="btn" href="https://github.com/wizmonk/momomo-magazine/issues" target="_blank" rel="noopener">투고 받은 글 보기</a>
 <a class="btn ghost" href="index.html">공개 매거진 보기</a></div>
+<details open><summary style="font-weight:800;cursor:pointer">📦 지난 호 HTML로 말기 (아카이브)</summary>
+<p class="help">지금 DB에 있는 글 전체를 <b>HTML 파일 하나</b>로 만들어 내려받아요. 사진은 썸네일 크기로 넣고 글·링크·기간·섹션을 함께 담아, 인터넷 없이 파일만 열어도 읽을 수 있어요. 내려받은 파일은 <b>구글드라이브 지난 호 폴더</b>에 보관하세요.</p>
+<p class="help"><b>운영 방식:</b> DB에는 <b>최신호 글만</b> 남기고, 지난 호는 이 HTML 파일로 보관해요. 지난 호를 고칠 일이 생기면 최신호 발행 시점에 내용을 확인·수정한 뒤 <b>다시 말아 새 파일로 교체(재발행)</b>하세요. 파일이 드라이브에 잘 보관됐는지 확인한 뒤에만, 지난 호 글을 DB에서 <b>하나씩 수동으로</b> 지우세요. 한꺼번에 지우는 자동 삭제는 하지 않아요.</p>
+<div class="row"><button onclick="archiveIssueHtml()" id="btnArchive">지난 호 HTML로 말아 내려받기</button></div>
+<p class="note" id="archiveState"></p>
+</details>
 <details open><summary style="font-weight:800;cursor:pointer">🔑 공개 반영 자동화 (총괄관리자만, 한 번만 등록)</summary>
 <p class="help">열쇠를 한 번 등록하면 “수정 저장하기”를 누를 때 공개 매거진까지 자동으로 반영돼요. 열쇠는 <b>이 브라우저에만</b> 저장되고 공개 화면 코드에는 들어가지 않아요. 공용 컴퓨터에서는 등록하지 마세요.</p>
 <div class="statusbox" id="tokenStatus">열쇠 상태 확인 중…</div>
@@ -269,6 +275,7 @@ python3 tools/publish_issue.py</code>
 <p><b>사진을 바꾸려면</b><br>“사진 파일 고르기”를 눌러 휴대폰·컴퓨터에서 사진을 선택하세요. 잘못 골랐으면 “이전 사진으로 되돌리기”를 누르면 돼요.</p>
 <p><b>수정을 저장하려면</b><br>다 바꾼 뒤 “수정 저장하기”를 눌러주세요. 발행 준비에 공개 반영 열쇠가 등록돼 있으면 공개 매거진까지 자동으로 반영되고, 없으면 이 브라우저에만 저장돼요. 자동 공개 반영을 켜면 고친 뒤 일정 시간 뒤에 저절로 반영돼요. 대표 사진 슬롯 교체는 아직 공개 반영 대상이 아니에요.</p>
 <details><summary style="font-weight:800;cursor:pointer">담당자용: 저장 파일 내려받기</summary><p class="help">공개 화면 반영이 필요할 때 담당자가 쓰는 기능이에요.</p><button class="ghost" onclick="downloadIssue()">issue.json 내려받기</button></details>
+<p><b>지난 호 보관은</b><br>발행 준비의 “지난 호 HTML로 말기”로 글 전체를 HTML 파일 하나로 내려받아 구글드라이브에 보관하세요. DB에는 최신호만 남기는 게 원칙이고, 지난 호 수정은 최신호 발행 시점에 확인해 다시 말아 재발행해요. DB 글 삭제는 파일 보관을 확인한 뒤 수동으로만 하세요.</p>
 <p><b>실수했어요</b><br>“처음으로 되돌리기”를 누르면 처음 상태로 돌아가요. 사진은 각각 되돌릴 수 있어요.</p>
 <p class="note">이 로그인은 화면 잠금 수준이에요. 실제 권한은 GitHub 저장소 권한으로 관리합니다. 관리 메뉴는 공개 매거진에 보이지 않아요.</p>
 </div></div>
@@ -693,6 +700,123 @@ async function deleteCard(){if(isReview()){toast('검수 역할은 상태만 바
   }catch(e){toast('연결하지 못했어요');return}
  }
  ISSUE.cards=ISSUE.cards.filter(x=>x.id!==SEL);SEL=ISSUE.cards[0]?.id||null;fillForm();renderAll();toast('지웠어요')}
+/* 지난 호 HTML 아카이브: DB 글 전체를 단일 HTML로 말아 내려받기 */
+const ARCHIVE_SECTIONS=[['activity','회원활동'],['schedule','일정안내'],['jobs','구인'],['gallery','갤러리'],['submit','투고란'],['members','회원현황']];
+function archiveLinkify(text){
+ return esc(text||'').replace(/https?:\/\/[^\s<>"']+/g,u=>'<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>');
+}
+function buildArchiveHtml(posts,meta){
+ meta=meta||{};
+ const label=meta.issue_label||'ISSUE',theme=meta.theme||'',made=meta.made_at||'';
+ const bySec={};
+ (posts||[]).forEach(p=>{const k=ARCHIVE_SECTIONS.some(x=>x[0]===p.section)?p.section:'activity';(bySec[k]=bySec[k]||[]).push(p)});
+ const cardHtml=p=>{
+  const imgs=normalizeImages(p.images);
+  const cover=imgs.find(x=>x.cover);
+  const main=(cover?cover.url:'')||p.image_url||p.thumbnail_url||'';
+  const period=periodLabel({start_date:p.start_date,end_date:p.end_date,start_time:p.start_time,end_time:p.end_time});
+  const rest=imgs.filter(x=>x.url!==main);
+  const gallery=rest.length?'<div class="gal">'+rest.map(x=>'<figure><img src="'+esc(x.url)+'" alt="" loading="lazy"></figure>').join('')+'</div>':'';
+  return '<article class="card">'
+   +(main?'<img class="main" src="'+esc(main)+'" alt="">':'')
+   +'<div class="body"><p class="meta"><span class="badge">'+esc(secName(p.section))+'</span>'
+   +(p.status&&p.status!=='public'?' <span class="badge">'+esc(STATUS_KO[p.status]||p.status)+'</span>':'')
+   +(period?' <span class="badge">🗓️ '+esc(period)+'</span>':'')
+   +(p.author_name?' <span>'+esc(p.author_name)+'</span>':'')+'</p>'
+   +'<h3>'+esc(p.title||'제목 없음')+'</h3>'
+   +'<p class="text">'+archiveLinkify(p.body||'')+'</p>'
+   +gallery
+   +(safeHref(p.pdf_url)?'<p><a href="'+esc(p.pdf_url)+'" target="_blank" rel="noopener noreferrer">PDF 새 창으로 열기 →</a></p>':'')
+   +'</div></article>';
+ };
+ const sections=ARCHIVE_SECTIONS.filter(([k])=>bySec[k]&&bySec[k].length)
+  .map(([k,name])=>'<section><h2>'+esc(name)+'</h2><div class="grid">'+bySec[k].map(cardHtml).join('')+'</div></section>').join('');
+ return '<!DOCTYPE html>\n<html lang="ko"><head><meta charset="utf-8">'
+  +'<meta name="viewport" content="width=device-width,initial-scale=1">'
+  +'<title>MOMOMO '+esc(label)+' 아카이브</title><style>'
+  +'*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Malgun Gothic",sans-serif;background:#faf7f5;color:#1c1c1e;line-height:1.6}'
+  +'header{background:linear-gradient(135deg,#e3324c,#8c0d26);color:#fff;padding:48px 20px;text-align:center}'
+  +'header h1{margin:0;font-size:44px;letter-spacing:2px}header p{margin:6px 0 0;opacity:.9}'
+  +'main{max-width:1080px;margin:0 auto;padding:24px 16px 64px}section{margin-top:40px}'
+  +'h2{border-bottom:3px solid #c8102e;padding-bottom:6px}'
+  +'.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}'
+  +'.card{background:#fff;border:1px solid #eadfdc;border-radius:14px;overflow:hidden}'
+  +'.card .main{width:100%;max-height:340px;object-fit:contain;background:#f3ecea;display:block}'
+  +'.card .body{padding:16px}.card h3{margin:8px 0}.meta{font-size:13px;color:#666;margin:0}'
+  +'.badge{background:#fdecef;color:#a30d27;border-radius:999px;padding:2px 10px;font-weight:700}'
+  +'.text{white-space:pre-wrap;word-break:break-word}.text a{color:#c8102e;word-break:break-all}'
+  +'.gal{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.gal figure{margin:0;position:relative}'
+  +'.gal img{width:100%;border-radius:8px;display:block}.cover{position:absolute;top:6px;left:6px;background:#c8102e;color:#fff;font-size:12px;border-radius:999px;padding:2px 8px}'
+  +'footer{text-align:center;color:#888;padding:24px;font-size:13px}'
+  +'</style></head><body><header><h1>MOMOMO</h1><p>'+esc(label)+(theme?' · '+esc(theme):'')+'</p>'
+  +(made?'<p>아카이브 생성 '+esc(made)+'</p>':'')+'</header><main>'
+  +(sections||'<p>글이 없어요.</p>')
+  +'</main><footer>모모모 매거진 지난 호 아카이브 · 수정이 필요하면 최신호 발행 시점에 확인해 다시 말아 재발행하세요.</footer></body></html>';
+}
+async function embedArchiveImage(url){
+ /* 원격 사진은 썸네일 크기로 줄여 파일 안에 넣고, 실패하면 주소 그대로 유지 */
+ if(!url||url.startsWith('data:'))return url;
+ try{
+  const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),6000);
+  const r=await fetch(url,{signal:ctrl.signal});clearTimeout(timer);
+  if(!r.ok)return url;
+  const blob=await r.blob();
+  if(!blob.type.startsWith('image/'))return url;
+  const objUrl=URL.createObjectURL(blob);
+  try{
+   const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=objUrl});
+   const scale=Math.min(1,640/img.naturalWidth);
+   const canvas=document.createElement('canvas');
+   canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+   canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+   canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+   return canvas.toDataURL('image/jpeg',0.75);
+  }finally{URL.revokeObjectURL(objUrl)}
+ }catch(e){return url}
+}
+async function archiveIssueHtml(){
+ if(isReview()){toast('검수 역할은 아카이브를 만들 수 없어요');return}
+ const btn=$('btnArchive'),state=$('archiveState');
+ btn.disabled=true;state.textContent='DB 글을 불러와 HTML로 마는 중…';
+ try{
+  const token=localStorage.getItem('momomoAdminToken')||'';
+  let posts=null;
+  try{
+   const r=await fetch('api/posts?limit=100'+(token?'&admin=1':''),token?{headers:{'X-Admin-Token':token}}:{});
+   const data=await r.json().catch(()=>null);
+   if(r.ok&&data&&data.ok&&Array.isArray(data.posts))posts=data.posts;
+  }catch(e){}
+  if(!posts){
+   posts=(ISSUE.cards||[]).map(c=>({section:c.section,title:c.title,body:c.text,author_name:c.credit,
+    status:STATUS_EN[c.state]||'public',image_url:c.image&&!c.image.startsWith('data:')?c.image:null,
+    thumbnail_url:c.thumbnail||null,pdf_url:c.pdf||null,images:normalizeImages(c.images),
+    start_date:c.start_date,end_date:c.end_date,start_time:c.start_time,end_time:c.end_time}));
+   state.textContent='DB 연결이 안 돼 화면에 불러온 글로 만들었어요.';
+  }
+  if(!posts.length){toast('말아 넣을 글이 없어요');state.textContent='글이 없어 만들지 않았어요.';return}
+  /* 사진 썸네일 내장 (같은 주소는 한 번만) */
+  const cache=new Map();
+  const embed=async u=>{if(!u)return u;if(!cache.has(u))cache.set(u,await embedArchiveImage(u));return cache.get(u)};
+  for(const p of posts){
+   p.images=normalizeImages(p.images);
+   for(const x of p.images)x.url=await embed(x.url);
+   if(p.image_url)p.image_url=await embed(p.image_url);
+   if(p.thumbnail_url)p.thumbnail_url=await embed(p.thumbnail_url);
+  }
+  const now=new Date();
+  const html=buildArchiveHtml(posts,{issue_label:ISSUE.issue_label,theme:ISSUE.theme,
+   made_at:now.toLocaleString('ko-KR')});
+  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+  const stamp=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0');
+  const name='momomo-'+String(ISSUE.issue_label||'issue').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-archive-'+stamp+'.html';
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  const mb=(blob.size/1048576).toFixed(2);
+  state.textContent='완료: 글 '+posts.length+'건, 파일 '+mb+'MB ('+name+'). 구글드라이브 지난 호 폴더에 보관하고, 파일이 열리는지 확인한 뒤에만 지난 호 글을 DB에서 수동으로 지우세요.';
+  toast('지난 호 HTML을 내려받았어요');
+ }catch(e){state.textContent='만들지 못했어요. 다시 시도해 주세요.';toast('아카이브 생성 실패')}
+ finally{btn.disabled=false}
+}
 function downloadIssue(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const blob=new Blob([JSON.stringify(ISSUE,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='issue.json';a.click();URL.revokeObjectURL(a.href);toast('저장 파일을 받았어요')}
 function resetIssue(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}if(!confirm('바꾼 내용을 모두 버리고 처음으로 돌아갈까요?'))return;localStorage.removeItem('momomoIssueDraft');ISSUE=JSON.parse(JSON.stringify(ORIGINAL));SEL=ISSUE.cards[0]?.id||null;PREV_PHOTO={};fillForm();renderAll();toast('처음으로 돌아갔어요')}
 initAutoPublish();
