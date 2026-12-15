@@ -30,7 +30,12 @@ label.biglabel{display:block;font-weight:800;font-size:19px;margin:20px 0 8px}.h
 table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #f0d5dc;text-align:left}
 code{background:#24161c;color:#fff;padding:14px;display:block;border-radius:12px;overflow:auto;white-space:pre-wrap;font-size:14px}
 .toast{position:fixed;left:16px;right:16px;bottom:16px;background:#24161c;color:#fff;padding:16px;border-radius:14px;text-align:center;font-weight:700;display:none;z-index:9}
-@media(min-width:760px){.cols{display:grid;grid-template-columns:400px 1fr;gap:24px;align-items:start}.slots{display:grid;grid-template-columns:1fr 1fr;gap:16px}}
+@media(min-width:760px){.slots{display:grid;grid-template-columns:1fr 1fr;gap:16px}}
+.cols{display:block}.cols>div{min-width:0}
+.navlist{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));max-height:264px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}.formgrid .full{grid-column:1/-1}
+@media(max-width:640px){.formgrid{grid-template-columns:1fr}}
+label.biglabel{margin:12px 0 5px;font-size:17px}input,select,textarea{padding:11px 12px}textarea{min-height:110px}.acc .body{padding:2px 16px 16px}.acc>button{padding:15px 16px;font-size:19px}.card{padding:16px}
 @media(min-width:1200px){.slots{grid-template-columns:repeat(3,1fr)}}
 #loginView{min-height:100svh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#c8102e,#5c0a1e)}
 #loginView .card{width:min(520px,100%);margin:0}
@@ -81,20 +86,20 @@ body.role-review .readonly-note{display:block}
 <div class="tabs" id="sectionTabs"></div>
 <div class="navlist" id="navList"></div>
 <div class="row"><button class="ghost" id="btnAdd" onclick="addCard()">➕ 새 글 추가</button></div>
-</div><div>
-<label class="biglabel">제목</label><p class="help">예: 팝콘의 촬영 후기</p><input id="f_title">
-<label class="biglabel">종류</label><p class="help">이 글이 어디에 보일지 골라주세요.</p>
-<select id="f_section"><option value="activity">회원활동</option><option value="gallery">갤러리</option><option value="회원현황">회원현황</option><option value="일정안내">일정안내</option><option value="구인">구인</option><option value="투고란">투고란</option></select>
-<label class="biglabel">내용</label><p class="help">읽는 사람이 볼 글을 써주세요. 링크 주소를 넣으면 자동으로 클릭되는 링크가 되고 새 창으로 열려요. 이미지 주소는 본문에 사진으로, PDF 주소는 미리보기로 보여요. 목록은 한 줄에 하나씩 적어주세요. 구인·일정 글에 “모집 마감”, “종료”처럼 적거나 마감일이 지나면 공개 화면에서 자동으로 숨겨져요.</p><textarea id="f_text"></textarea>
-<label class="biglabel">사진</label><p class="help">휴대폰이나 컴퓨터에서 사진 파일을 고르면 바로 바뀝니다.</p>
+</div><div class="formgrid">
+<div><label class="biglabel">제목</label><input id="f_title" placeholder="예: 팝콘의 촬영 후기"></div>
+<div><label class="biglabel">종류</label>
+<select id="f_section"><option value="activity">회원활동</option><option value="gallery">갤러리</option><option value="회원현황">회원현황</option><option value="일정안내">일정안내</option><option value="구인">구인</option><option value="투고란">투고란</option></select></div>
+<div class="full"><label class="biglabel">내용</label><p class="help">읽는 사람이 볼 글을 써주세요. 링크 주소를 넣으면 자동으로 클릭되는 링크가 되고 새 창으로 열려요. 이미지 주소는 본문에 사진으로, PDF 주소는 미리보기로 보여요. 목록은 한 줄에 하나씩 적어주세요. 구인·일정 글에 “모집 마감”, “종료”처럼 적거나 마감일이 지나면 공개 화면에서 자동으로 숨겨져요.</p><textarea id="f_text"></textarea></div>
+<div class="full"><label class="biglabel">사진</label><p class="help">휴대폰이나 컴퓨터에서 사진 파일을 고르면 바로 바뀝니다.</p>
 <label class="upload" id="photoUpload">📷 사진 파일 고르기<input type="file" id="f_photo" accept="image/*"></label>
-<div class="row"><button class="ghost" id="btnRevertPhoto" onclick="revertPhoto()">↩️ 이전 사진으로 되돌리기</button></div>
-<label class="biglabel">연결 주소 (링크)</label><p class="help">눌렀을 때 이동할 주소예요. 없으면 비워두세요. 예: https://www.instagram.com/…</p><input id="f_link" placeholder="https://...">
-<label class="biglabel">버튼 글자</label><p class="help">예: 인스타그램에서 보기</p><input id="f_link_label">
-<label class="biglabel">지금 상태</label>
-<select id="f_state"><option>초안</option><option>검수</option><option>공개</option><option>비공개</option><option>보관</option></select>
-<div class="preview" style="margin-top:20px"><span class="badge">미리보기 — 이렇게 보여요</span><div id="preview"></div></div>
-<div class="row"><button class="ghost" id="btnDelete" onclick="deleteCard()">🗑️ 이 글 삭제</button></div>
+<div class="row"><button class="ghost" id="btnRevertPhoto" onclick="revertPhoto()">↩️ 이전 사진으로 되돌리기</button></div></div>
+<div><label class="biglabel">연결 주소 (링크)</label><input id="f_link" placeholder="https://... (없으면 비워두세요)"></div>
+<div><label class="biglabel">버튼 글자</label><input id="f_link_label" placeholder="예: 인스타그램에서 보기"></div>
+<div><label class="biglabel">지금 상태</label>
+<select id="f_state"><option>초안</option><option>검수</option><option>공개</option><option>비공개</option><option>보관</option></select></div>
+<div class="preview full" style="margin-top:14px"><span class="badge">미리보기 — 이렇게 보여요</span><div id="preview"></div></div>
+<div class="row full"><button class="ghost" id="btnDelete" onclick="deleteCard()">🗑️ 이 글 삭제</button></div>
 </div></div>
 <hr style="border:1px solid #f0d5dc;margin:22px 0">
 <p class="help">바꾼 내용은 이 브라우저에 자동으로 임시 저장돼요. <b>수정 저장하기</b>를 누르면, 아래 발행 준비에 GitHub 열쇠가 등록돼 있을 때 공개 매거진에도 반영돼요. 열쇠가 없으면 이 브라우저에만 저장돼요.</p>
@@ -109,13 +114,13 @@ body.role-review .readonly-note{display:block}
 <button onclick="toggleAcc('acc-dbpost')"><span>🆕 새 글 올리기 (DB)<small>제목과 내용을 써서 바로 저장해요. 공개로 올리면 매거진에 보여요</small></span><span>⌄</span></button>
 <div class="body">
 <p class="help">여기서 쓴 글은 DB에 저장돼요. 상태를 <b>공개</b>로 골라 저장하면 공개 매거진 해당 종류에 새 글로 보이고, 초안·검수·비공개는 보이지 않아요.</p>
-<label class="biglabel">제목</label><p class="help">예: 팝콘의 촬영 후기</p><input id="db_title" maxlength="200">
-<label class="biglabel">종류</label><p class="help">이 글이 어디에 보일지 골라주세요.</p>
-<select id="db_section"><option value="activity">회원활동</option><option value="schedule">일정안내</option><option value="jobs">구인</option><option value="gallery">갤러리</option><option value="submit">투고란</option><option value="members">회원현황</option></select>
-<label class="biglabel">내용</label><p class="help">읽는 사람이 볼 글을 써주세요.</p><textarea id="db_body" maxlength="10000"></textarea>
-<label class="biglabel">지금 상태</label>
-<select id="db_status"><option value="draft">초안 (안 보임)</option><option value="review">검수 (안 보임)</option><option value="public">공개 (매거진에 보임)</option><option value="private">비공개 (안 보임)</option></select>
-<details style="margin-top:18px"><summary style="font-weight:800;cursor:pointer">🔑 글쓰기 열쇠 (한 번만 등록)</summary>
+<div class="formgrid"><div><label class="biglabel">제목</label><input id="db_title" maxlength="200" placeholder="예: 팝콘의 촬영 후기"></div>
+<div><label class="biglabel">종류</label>
+<select id="db_section"><option value="activity">회원활동</option><option value="schedule">일정안내</option><option value="jobs">구인</option><option value="gallery">갤러리</option><option value="submit">투고란</option><option value="members">회원현황</option></select></div>
+<div class="full"><label class="biglabel">내용</label><textarea id="db_body" maxlength="10000" placeholder="읽는 사람이 볼 글을 써주세요"></textarea></div>
+<div><label class="biglabel">지금 상태</label>
+<select id="db_status"><option value="draft">초안 (안 보임)</option><option value="review">검수 (안 보임)</option><option value="public">공개 (매거진에 보임)</option><option value="private">비공개 (안 보임)</option></select></div></div>
+<details style="margin-top:14px"><summary style="font-weight:800;cursor:pointer">🔑 글쓰기 열쇠 (한 번만 등록)</summary>
 <p class="help">글을 저장하려면 관리자 열쇠가 필요해요. 열쇠는 <b>이 브라우저에만</b> 저장되고 화면에 다시 보이지 않아요. 공용 컴퓨터에서는 등록하지 마세요.</p>
 <div class="statusbox" id="dbTokenStatus">열쇠 상태 확인 중…</div>
 <input id="dbToken" type="password" placeholder="관리자 열쇠를 붙여넣으세요" autocomplete="off">
@@ -123,6 +128,21 @@ body.role-review .readonly-note{display:block}
 </details>
 <div class="row"><button class="big" id="btnDbPost" onclick="submitDbPost()">💾 새 글 저장하기</button></div>
 <p class="note" id="dbPostState"></p>
+</div></div>
+
+
+<div class="acc" id="acc-key">
+<button onclick="toggleAcc('acc-key')"><span>🔐 관리자 열쇠 관리 (총괄관리자 전용)<small>열쇠는 DB에 해시로 저장돼요. 값은 화면에 보이지 않아요</small></span><span>⌄</span></button>
+<div class="body">
+<p class="help">여기서 열쇠를 등록·변경하면 DB에 저장되고, 그때부터 <b>새 열쇠만</b> 통해요. 기존 환경변수 열쇠는 더 이상 쓰이지 않아요. 새 열쇠는 20자 이상, 다른 비밀번호와 다르게 정하고 본인만 아는 곳에 보관하세요.</p>
+<div class="statusbox" id="keyDbStatus">DB 열쇠 상태: 확인 전 (아래 버튼으로 확인)</div>
+<div class="formgrid">
+<div><label class="biglabel">현재 열쇠</label><input id="keyCurrent" type="password" placeholder="지금 쓰는 열쇠" autocomplete="off"></div>
+<div><label class="biglabel">새 열쇠</label><input id="keyNew" type="password" placeholder="새로 정할 열쇠 (12자 이상)" autocomplete="off"></div>
+<div><label class="biglabel">새 열쇠 확인</label><input id="keyNew2" type="password" placeholder="새 열쇠를 한 번 더" autocomplete="off"></div>
+</div>
+<div class="row"><button class="ghost" onclick="checkKeyDb()">상태 확인</button><button onclick="changeAdminKey()">열쇠 등록·변경</button></div>
+<p class="note" id="keyState"></p>
 </div></div>
 
 <div class="acc" id="acc-photo">
@@ -191,7 +211,7 @@ python3 tools/publish_issue.py</code>
 const $=id=>document.getElementById(id);
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)}
 async function login(){const v=$('uid').value.trim()+':'+$('upw').value.trim();const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');if(h==='3c6a726c8ab3823246cf4402ccc8a772ab8b033e272c630d02161be22f797b7d'){$('loginState').textContent='총괄관리자로 로그인됐어요.';$('role').value='총괄관리자';sessionStorage.setItem('momomoAdmin','1');showTools();toast('로그인됐어요')}else{$('loginState').textContent='아이디나 비밀번호가 맞지 않아요. 다시 확인해 주세요.'}}
-const ROLE_MENUS={'총괄관리자':['acc-edit','acc-dbpost','acc-photo','acc-publish','acc-help'],'발행인':['acc-edit','acc-dbpost','acc-publish','acc-help'],'편집':['acc-edit','acc-dbpost','acc-help'],'사진':['acc-photo','acc-help'],'검수':['acc-edit','acc-help']};
+const ROLE_MENUS={'총괄관리자':['acc-edit','acc-dbpost','acc-key','acc-photo','acc-publish','acc-help'],'발행인':['acc-edit','acc-dbpost','acc-publish','acc-help'],'편집':['acc-edit','acc-dbpost','acc-help'],'사진':['acc-photo','acc-help'],'검수':['acc-edit','acc-help']};
 const ROLE_NOTES={'총괄관리자':'모든 메뉴를 쓸 수 있어요.','발행인':'글과 사진 바꾸기, 발행 준비 메뉴를 쓸 수 있어요.','편집':'글과 사진 바꾸기 메뉴를 쓸 수 있어요.','사진':'대표 사진 바꾸기 메뉴를 쓸 수 있어요.','검수':'글을 읽고 상태만 바꿀 수 있어요.'};
 function showTools(){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');applyRole()}
 function logout(){sessionStorage.removeItem('momomoAdmin');$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('loginState').textContent='로그아웃됐어요.';$('upw').value=''}
@@ -377,4 +397,22 @@ async function submitDbPost(){
 }
 dbTokenState();
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='uid'||e.target.id==='upw'))login()});
+
+/* ---- 관리자 열쇠 DB 관리 (총괄관리자 전용) ---- */
+function isChief(){return $('role')&&$('role').value==='총괄관리자'}
+function keyGuard(){if(!isChief()){toast('총괄관리자만 열쇠를 관리할 수 있어요');return false}return true}
+async function checkKeyDb(){if(!keyGuard())return;const cur=$('keyCurrent').value.trim()||localStorage.getItem('momomoAdminToken')||'';
+ if(!cur){$('keyState').textContent='현재 열쇠를 입력해 주세요.';return}
+ try{const r=await fetch('api/admin-key',{headers:{'X-Admin-Token':cur}});const d=await r.json().catch(()=>({}));
+  if(r.ok){$('keyDbStatus').textContent=d.db_key_set?'🔐 DB 열쇠: 등록됨 (DB 열쇠만 통해요)':'🔐 DB 열쇠: 아직 없음 (환경변수 열쇠 사용 중)';$('keyState').textContent='현재 열쇠가 맞아요.'}
+  else $('keyState').textContent=d.message||'확인에 실패했어요.'}catch(_){$('keyState').textContent='연결에 실패했어요. Vercel 주소에서 열어주세요.'}}
+async function changeAdminKey(){if(!keyGuard())return;const cur=$('keyCurrent').value.trim(),n1=$('keyNew').value.trim(),n2=$('keyNew2').value.trim();
+ if(!cur){$('keyState').textContent='현재 열쇠를 입력해 주세요.';return}
+ if(n1.length<12){$('keyState').textContent='새 열쇠는 12자 이상으로 정해 주세요. (20자 이상 권장)';return}
+ if(n1!==n2){$('keyState').textContent='새 열쇠 확인이 일치하지 않아요.';return}
+ try{const r=await fetch('api/admin-key',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Token':cur},body:JSON.stringify({new_key:n1})});
+  const d=await r.json().catch(()=>({}));
+  if(r.ok){localStorage.setItem('momomoAdminToken',n1);$('keyCurrent').value='';$('keyNew').value='';$('keyNew2').value='';dbTokenState();
+   $('keyDbStatus').textContent='🔐 DB 열쇠: 등록됨 (DB 열쇠만 통해요)';$('keyState').textContent='열쇠가 DB에 저장됐고, 이 브라우저의 글쓰기 열쇠도 새 값으로 바뀌었어요.';toast('열쇠를 바꿨어요')}
+  else $('keyState').textContent=d.message||'저장에 실패했어요.'}catch(_){$('keyState').textContent='연결에 실패했어요. Vercel 주소에서 열어주세요.'}}
 </script></body></html>
