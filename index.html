@@ -249,6 +249,18 @@ img.zoomable{cursor:zoom-in}
 .lightbox img{max-width:100%;max-height:92svh;object-fit:contain;border-radius:4px}
 .lightbox .lb-close{position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:50%;
   border:0;background:rgba(255,255,255,.16);color:#fff;font-size:20px;cursor:pointer}
+/* 플로팅 메뉴: 맨 위로 / 이전으로 */
+.float-nav{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:150;
+  display:flex;flex-direction:column;gap:8px;opacity:0;pointer-events:none;transform:translateY(8px);
+  transition:opacity .25s ease,transform .25s ease}
+.float-nav.show{opacity:1;pointer-events:auto;transform:none}
+.float-nav button{width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;
+  background:rgba(20,18,16,.82);color:#fff;font-size:18px;line-height:1;
+  box-shadow:0 8px 22px rgba(20,18,16,.35);backdrop-filter:blur(4px)}
+.float-nav button:active{transform:scale(.94)}
+.float-nav button:disabled{opacity:.35;cursor:default}
+@media(max-width:640px){.float-nav{right:10px;bottom:calc(10px + env(safe-area-inset-bottom))}
+  .float-nav button{width:40px;height:40px;font-size:16px}}
 </style>
 </head>
 <body>
@@ -420,6 +432,11 @@ img.zoomable{cursor:zoom-in}
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="사진 확대">
   <button class="lb-close" aria-label="닫기">✕</button><img id="lightboxImg" alt="">
 </div>
+
+<nav class="float-nav" id="floatNav" aria-label="빠른 이동">
+  <button id="floatTop" type="button" aria-label="맨 위로" title="맨 위로">↑</button>
+  <button id="floatPrev" type="button" aria-label="이전으로" title="이전으로">←</button>
+</nav>
 
 <script>
 /* 카드는 DB에서만 렌더한다. 아래는 이전 호 고정판을 못 불러올 때의 폴백 1건. */
@@ -877,6 +894,49 @@ overlay.addEventListener("touchend",e=>{
   if(dx<-56&&current<order.length-1){current++;render();}
   if(dx>56&&current>0){current--;render();}
 },{passive:true});
+
+/* 플로팅 메뉴: 맨 위로 / 이전으로 (상세 열림 시 이전 = 상세 닫기) */
+const floatNav=document.getElementById("floatNav");
+const floatTop=document.getElementById("floatTop");
+const floatPrev=document.getElementById("floatPrev");
+const SECTION_IDS=["top","activity","schedule","jobs","gallery","submit","archive","members"];
+function prevSection(){
+  const y=window.scrollY+80;
+  let prev=null;
+  for(const id of SECTION_IDS){
+    const el=document.getElementById(id); if(!el) continue;
+    if(el.offsetTop<y-40) prev=el; else break;
+  }
+  return prev;
+}
+function updateFloatNav(){
+  const detailOpen=overlay.classList.contains("open")||lightbox.classList.contains("open");
+  const scrolled=window.scrollY>400;
+  floatNav.classList.toggle("show",scrolled||detailOpen);
+  floatTop.disabled=!scrolled&&!detailOpen;
+  floatPrev.disabled=!detailOpen&&!prevSection();
+  floatPrev.title=detailOpen?"닫기":"이전으로";
+  floatPrev.setAttribute("aria-label",detailOpen?"닫기":"이전으로");
+}
+let floatTick=false;
+window.addEventListener("scroll",()=>{
+  if(floatTick) return; floatTick=true;
+  requestAnimationFrame(()=>{floatTick=false;updateFloatNav();});
+},{passive:true});
+new MutationObserver(updateFloatNav).observe(overlay,{attributes:true,attributeFilter:["class"]});
+new MutationObserver(updateFloatNav).observe(lightbox,{attributes:true,attributeFilter:["class"]});
+floatTop.addEventListener("click",()=>{
+  if(lightbox.classList.contains("open")) closeLightbox();
+  if(overlay.classList.contains("open")) closeCard();
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+floatPrev.addEventListener("click",()=>{
+  if(lightbox.classList.contains("open")){closeLightbox();return;}
+  if(overlay.classList.contains("open")){closeCard();return;}
+  const prev=prevSection();
+  if(prev) prev.scrollIntoView({behavior:"smooth"});
+});
+updateFloatNav();
 </script>
 </body>
 </html>
