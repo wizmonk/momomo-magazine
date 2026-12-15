@@ -1,0 +1,12 @@
+{
+  "issues": [
+    {
+      "issue": 0,
+      "issue_label": "ISSUE 00",
+      "title": "창간 준비호",
+      "theme": "준비호",
+      "path": "content/issues/00/issue.json",
+      "fixed": true
+    }
+  ]
+}
