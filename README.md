@@ -34,8 +34,11 @@ GitHub Pages에서는 무시되므로 기존 발행에 영향이 없다. 화면(
   `assets/`(사진 등)는 1일 캐시. 같은 파일명으로 사진을 교체하면 최대 1일 늦게
   보일 수 있으니 급하면 파일명을 바꾸거나 Vercel에서 재배포한다.
 - `api/health.js` — `GET /api/health` 배포 상태 확인(DB 연결 여부만 표시, 비밀값 없음)
-- `api/posts.js` — `GET/POST /api/posts` 포스팅 골격. DB 미연결 시 GET은 빈 목록+안내,
-  POST는 503 안내를 돌려준다. 실제 저장 쿼리와 관리자 인증은 아직 없다.
+- `api/posts.js` — `GET/POST /api/posts` Supabase 연동 포스팅. GET은 공개 글만,
+  POST는 관리자 토큰(`ADMIN_TOKEN`) 확인 후에만 저장한다.
+  환경변수가 없으면 GET은 빈 목록+안내, POST는 503 안내를 돌려준다.
+- `supabase/schema.sql` — `posts` 테이블과 RLS 정책(공개 글만 anon 읽기, 쓰기는
+  service role만). Supabase SQL Editor에서 실행한다.
 
 ### 배포 절차
 1. https://vercel.com 에 GitHub 계정으로 로그인
@@ -49,10 +52,36 @@ GitHub Pages에서는 무시되므로 기존 발행에 영향이 없다. 화면(
 7. 도메인을 붙일 때는 Vercel 프로젝트 Settings → Domains에서 연결하고,
    확인이 끝날 때까지 Pages 주소를 안내 주소로 유지한다.
 
-### DB 포스팅을 켤 때
-1. Supabase/Postgres 등 DB를 만들고 연결 문자열을
-   Vercel Settings → Environment Variables에 `DATABASE_URL`로 등록한다.
-   비밀값은 코드나 저장소에 절대 넣지 않는다. 등록 후 재배포해야 반영된다.
-2. `api/posts.js`의 TODO 자리에 조회/저장 쿼리를 구현한다.
-3. POST를 열기 전에 관리자 인증과 검수(스팸 방지)를 먼저 붙인다.
-   인증 없이 열면 누구나 글을 쓸 수 있다.
+### Supabase DB 포스팅 켜기
+1. https://supabase.com 에서 GitHub 계정으로 로그인 → New project로 프로젝트 생성
+   (이름 예: `momomo-magazine`, 리전은 가까운 곳, DB 비밀번호는 따로 보관).
+2. 프로젝트 대시보드 → SQL Editor → `supabase/schema.sql` 전체를 붙여넣고 Run.
+   `posts` 테이블과 RLS 정책이 만들어진다. 여러 번 실행해도 안전하다.
+   - anon(비로그인)은 `status='public'` 글만 읽을 수 있고, 쓰기는 막혀 있다.
+   - 쓰기는 서버 함수가 service role 키로만 수행한다.
+3. Supabase 프로젝트 Settings → API에서 아래 두 값을 확인한다.
+   - Project URL → `SUPABASE_URL`
+   - `service_role` 키 → `SUPABASE_SERVICE_ROLE_KEY`
+     (anon 키가 아니다. service_role은 RLS를 우회하는 비밀키이므로
+     브라우저 코드·Git 저장소·채팅에 절대 넣지 않는다.)
+4. 관리자 토큰을 길고 무작위한 문자열로 하나 만든다(예: 비밀번호 관리자에서 생성).
+   이 값이 `ADMIN_TOKEN`이며, 글 작성 요청에 함께 보내야 한다.
+5. Vercel 프로젝트 Settings → Environment Variables에 아래 3개를 등록한다.
+   Production(필요하면 Preview도)에 적용하고, 등록 후 재배포해야 반영된다.
+   - `SUPABASE_URL`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `ADMIN_TOKEN`
+6. 재배포 후 확인한다.
+   ```bash
+   # 공개 글 목록 (처음에는 빈 목록)
+   curl https://<vercel-주소>/api/posts
+
+   # 글 작성 (기본 상태 draft, 공개하려면 "status":"public")
+   curl -X POST https://<vercel-주소>/api/posts \
+     -H 'Content-Type: application/json' \
+     -H 'X-Admin-Token: <ADMIN_TOKEN 값>' \
+     -d '{"title":"제목","body":"본문","section":"activity","author_name":"029/몽크","status":"public"}'
+   ```
+   토큰이 없거나 틀리면 401, 환경변수가 없으면 503 안내가 돌아온다.
+7. 키가 노출됐다고 의심되면 Supabase에서 키를 재발급하고 Vercel 환경변수를
+   교체한 뒤 재배포한다. `ADMIN_TOKEN`도 같은 방식으로 교체한다.
