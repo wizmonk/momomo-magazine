@@ -228,6 +228,18 @@ body.role-review .readonly-note{display:block}
 <div class="row">
 <a class="btn" href="https://github.com/wizmonk/momomo-magazine/issues" target="_blank" rel="noopener">투고 받은 글 보기</a>
 <a class="btn ghost" href="index.html">공개 매거진 보기</a></div>
+
+<details open><summary style="font-weight:800;cursor:pointer">🎨 이번 호 스타일 고르기 (발행인)</summary>
+<p class="help">표지 사진에 따라 세 시안을 돌려 쓸 수 있어요. <b>자동</b>은 표지 사진 밝기·톤을 보고 추천하고, 직접 고르면 그 스타일이 우선해요. 어떤 스타일에서도 글자는 얼굴을 가리지 않아요.</p>
+<div class="slots" id="styleCards">
+<label class="slot"><input type="radio" name="styleMode" value="auto"> <b>자동 추천</b><p class="help">표지 톤 분석으로 자동 선택</p></label>
+<label class="slot"><input type="radio" name="styleMode" value="a"> <b>A 보그형</b><p class="help">어둡고 극적인 표지, 큰 세리프 제호, 레드 포인트</p></label>
+<label class="slot"><input type="radio" name="styleMode" value="b"> <b>B 엘르형</b><p class="help">밝고 선명한 표지, 경쾌한 색감, 둥근 카드</p></label>
+<label class="slot"><input type="radio" name="styleMode" value="c"> <b>C 바자형</b><p class="help">밝고 차분한 표지, 우아한 여백과 골드 톤</p></label>
+</div>
+<div class="row"><button onclick="saveStyle()">스타일 저장하기</button><button class="ghost" onclick="loadStyleSetting()">현재 설정 불러오기</button></div>
+<p class="note" id="styleState"></p>
+</details>
 <details open><summary style="font-weight:800;cursor:pointer">📦 지난 호 HTML로 말기 (아카이브)</summary>
 <p class="help">지금 DB에 있는 글 전체를 <b>HTML 파일 하나</b>로 만들어 내려받아요. 사진은 썸네일 크기로 넣고 글·링크·기간·섹션을 함께 담아, 인터넷 없이 파일만 열어도 읽을 수 있어요. 내려받은 파일은 <b>구글드라이브 지난 호 폴더</b>에 보관하세요.</p>
 <p class="help"><b>운영 방식:</b> DB에는 <b>최신호 글만</b> 남기고, 지난 호는 이 HTML 파일로 보관해요. 지난 호를 고칠 일이 생기면 최신호 발행 시점에 내용을 확인·수정한 뒤 <b>다시 말아 새 파일로 교체(재발행)</b>하세요. 파일이 드라이브에 잘 보관됐는지 확인한 뒤에만, 지난 호 글을 DB에서 <b>하나씩 수동으로</b> 지우세요. 한꺼번에 지우는 자동 삭제는 하지 않아요.</p>
@@ -843,4 +855,27 @@ async function changeAdminKey(){if(!keyGuard())return;const cur=$('keyCurrent').
   if(r.ok){localStorage.setItem('momomoAdminToken',n1);$('keyCurrent').value='';$('keyNew').value='';$('keyNew2').value='';dbTokenState();renderImageManager('new');
    $('keyDbStatus').textContent='🔐 DB 열쇠: 등록됨 (DB 열쇠만 통해요)';$('keyState').textContent='열쇠가 DB에 저장됐고, 이 브라우저의 글쓰기 열쇠도 새 값으로 바뀌었어요.';toast('열쇠를 바꿨어요')}
   else $('keyState').textContent=d.message||'저장에 실패했어요.'}catch(_){$('keyState').textContent='연결에 실패했어요. Vercel 주소에서 열어주세요.'}}
+
+/* 스타일 선택 (발행인): DB 설정 api/settings, 글쓰기 열쇠 필요 */
+async function loadStyleSetting(){
+  const st=$('styleState');
+  try{const r=await fetch('api/settings');const d=await r.json();
+    const v=d.style_mode==='auto'||!d.style?'auto':d.style;
+    document.querySelectorAll('input[name=styleMode]').forEach(x=>x.checked=x.value===v);
+    if(st)st.textContent='현재 설정: '+(v==='auto'?'자동 추천':'스타일 '+v.toUpperCase())+(d.source==='fallback'?' (아직 DB 설정 전, 기본값)':'');
+  }catch(e){if(st)st.textContent='설정을 불러오지 못했어요.'}
+}
+async function saveStyle(){
+  const sel=document.querySelector('input[name=styleMode]:checked');
+  if(!sel){toast('스타일을 골라주세요');return}
+  const token=localStorage.getItem('momomoAdminToken')||'';
+  if(!token){toast('글쓰기 열쇠를 먼저 등록해 주세요');return}
+  const body=sel.value==='auto'?{style_mode:'auto',style:null}:{style_mode:'manual',style:sel.value};
+  try{const r=await fetch('api/settings',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Token':token},body:JSON.stringify(body)});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.error||r.status);
+    toast('스타일을 저장했어요');loadStyleSetting();
+  }catch(e){toast('저장하지 못했어요: '+e.message)}
+}
+loadStyleSetting();
 </script></body></html>

@@ -55,6 +55,20 @@ img{max-width:100%}
   font-size:12.5px;letter-spacing:.08em;opacity:.92}
 .badge{display:inline-block;border:1px solid currentColor;border-radius:999px;padding:3px 11px;font-size:11.5px;font-weight:700;letter-spacing:.1em}
 
+
+/* ---------- 스타일 테마 3종 (발행인 선택/표지 자동 추천) ----------
+   얼굴 보호 규칙: 표지 글자는 사진 하단에만, 상단 얼굴 영역에는 글자·그라데이션을 올리지 않는다. */
+html[data-style="a"]{--ink:#111;--paper:#f4efe6;--red:#c8102e;--red-d:#7d0a1f;--cream:#e9e0cf;--gold:#b08d4f}
+html[data-style="b"]{--ink:#1d1a24;--paper:#fff7f3;--red:#ff4d6d;--red-d:#d81b4a;--cream:#ffe9e2;--gold:#ff9e5e;--muted:#7a6f76}
+html[data-style="c"]{--ink:#2a241d;--paper:#faf6ee;--red:#9a6b3f;--red-d:#6f4a28;--cream:#f1e7d6;--gold:#c9a35c;--muted:#857761}
+html[data-style="b"] body{--serif:"Pretendard","Apple SD Gothic Neo",system-ui,sans-serif}
+html[data-style="b"] .card{border-radius:18px}
+html[data-style="b"] .sec-head h2{letter-spacing:-.02em}
+html[data-style="c"] .sec-head h2{font-weight:600;letter-spacing:.06em}
+html[data-style="c"] .cover h1{font-weight:600;letter-spacing:.18em}
+html[data-style="a"] .cover h1{letter-spacing:.02em}
+.cover{background:linear-gradient(180deg,rgba(10,6,5,0) 0%,rgba(10,6,5,0) 46%,rgba(10,6,5,.72) 80%,rgba(10,6,5,.92)),url("assets/photos/web/popcorn.jpg") center 18%/cover no-repeat,linear-gradient(158deg,#e3324c,#3d0714)}
+
 /* ---------- 수치 띠 ---------- */
 .stats{display:grid;grid-template-columns:repeat(5,1fr);background:var(--ink);color:var(--paper)}
 .stats div{padding:22px 10px;text-align:center;border-left:1px solid rgba(255,255,255,.14)}
@@ -881,7 +895,45 @@ async function loadDbPosts(){
     mergeDbCards();
   }catch(e){ if(!DB_CARDS.length) renderCards(); document.querySelectorAll(".empty-note").forEach(el=>el.textContent="글을 불러오지 못했어요. 잠시 후 새로고침해 주세요."); }
 }
-Promise.allSettled([loadIssue(),loadDbPosts()]);
+
+/* ----- 스타일 테마: 발행인 선택(DB 설정) 우선, 자동이면 표지 사진 톤으로 추천 ----- */
+function recommendStyle(st){ // st:{lum 0-1, sat 0-1, warm -1..1}
+  if(!st) return "a";
+  if(st.lum<0.38) return "a";                    // 어둡고 극적 → 보그형
+  if(st.sat>0.38) return "b";                    // 밝고 선명 → 엘르형
+  return "c";                                    // 밝고 차분/뮤트 → 바자형
+}
+function applyStyle(style,mode){
+  const v=["a","b","c"].includes(style)?style:"a";
+  document.documentElement.dataset.style=v;
+  document.documentElement.dataset.styleMode=mode||"manual";
+  return v;
+}
+async function analyzeCover(src){
+  try{
+    const img=new Image(); img.crossOrigin="anonymous";
+    await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=src;});
+    const c=document.createElement("canvas"); c.width=c.height=48;
+    const x=c.getContext("2d",{willReadFrequently:true}); x.drawImage(img,0,0,48,48);
+    const d=x.getImageData(0,0,48,48).data; let lum=0,sat=0,warm=0,n=0;
+    for(let i=0;i<d.length;i+=4){const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255;
+      const mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+      lum+=0.2126*r+0.7152*g+0.0722*b; sat+=mx? (mx-mn)/mx:0; warm+=r-b; n++;}
+    return {lum:lum/n,sat:sat/n,warm:warm/n};
+  }catch(e){ return null; }
+}
+async function loadStyle(){
+  let mode="auto",style=null;
+  try{
+    const r=await fetch("api/settings");
+    if(r.ok){const d=await r.json(); if(d&&d.ok){mode=d.style_mode||"auto"; style=d.style||null;}}
+  }catch(e){}
+  if(mode!=="auto"&&style){ applyStyle(style,"manual"); return; }
+  const stats=await analyzeCover("assets/photos/web/popcorn.jpg");
+  applyStyle(recommendStyle(stats),"auto");
+}
+window.__momomoStyle={recommendStyle,applyStyle,analyzeCover};
+Promise.allSettled([loadIssue(),loadDbPosts(),loadStyle()]);
 
 const overlay=document.getElementById("overlay");
 function openCard(id){
