@@ -147,7 +147,7 @@ body.role-review .readonly-note{display:block}
 <div class="row full"><button class="ghost" id="btnDelete" onclick="deleteCard()">🗑️ 이 글 삭제</button></div>
 </div></div>
 <hr style="border:1px solid #f0d5dc;margin:22px 0">
-<p class="help">바꾼 내용은 이 브라우저에 자동으로 임시 저장돼요. <b>수정 저장하기</b>를 누르면, 아래 발행 준비에 GitHub 열쇠가 등록돼 있을 때 공개 매거진에도 반영돼요. 열쇠가 없으면 이 브라우저에만 저장돼요.</p>
+<p class="help">바꾼 내용은 이 브라우저에 자동으로 임시 저장돼요. <b>수정 저장하기</b>를 누르면 DB에 저장돼 공개 매거진에 반영돼요. 글쓰기 열쇠가 등록돼 있어야 해요.</p>
 <div class="row"><button id="btnSave" onclick="saveChanges()">💾 수정 저장하기</button><button class="ghost" id="btnReset" onclick="resetIssue()">처음으로 되돌리기</button></div>
 <p class="note" id="editState">저장 상태: 저장됨</p>
 <div class="statusbox" id="publishStatus">공개 반영 상태 확인 중…</div>
@@ -304,9 +304,11 @@ function toggleAcc(id){document.querySelectorAll('.acc').forEach(a=>{if(a.id===i
 function copyCmd(id){navigator.clipboard&&navigator.clipboard.writeText($(id).textContent);toast('복사했어요')}
 let ISSUE=null,ORIGINAL=null,SEL=null,FILTER='전체',PREV_PHOTO={};
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-const secName=s=>({activity:'회원활동',gallery:'갤러리'}[s]||s||'기타');
+const secName=s=>({activity:'회원활동',schedule:'일정안내',jobs:'구인',recruit:'구인',gallery:'갤러리',submit:'투고란',members:'회원현황'}[s]||s||'기타');
+const STATUS_KO={public:'공개',private:'비공개',draft:'초안',review:'검수'};
+const STATUS_EN={'공개':'public','비공개':'private','초안':'draft','검수':'review','보관':'private'};
 const secOf=c=>secName(c.section||c.sec||'기타');
-function saveDraft(){try{localStorage.setItem('momomoIssueDraft',JSON.stringify(ISSUE))}catch(e){toast('사진이 커서 저장이 어려워요. 작은 사진으로 다시 올려주세요.')} $('editState').textContent='저장 상태: 수정 중 · 자동 임시 저장 '+new Date().toLocaleTimeString('ko-KR')+' (아직 수정 저장 전)';scheduleAutoPublish()}
+function saveDraft(){$('editState').textContent='저장 상태: 수정 중 (아직 DB에 저장 전) · '+new Date().toLocaleTimeString('ko-KR')}
 function b64utf8(str){const bytes=new TextEncoder().encode(str);let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin)}
 let autoTimer=null,publishing=false;
 function fmtTime(v){if(!v)return '아직 없음';const d=new Date(v);return isNaN(d)?v:d.toLocaleString('ko-KR')}
@@ -383,12 +385,54 @@ async function publishNow(auto){
  }finally{publishing=false;if(!isReview())$('btnSave').disabled=false}
 }
 async function retryPublish(){toast('공개 반영을 다시 시도해요');await publishNow(false)}
+/* ---- DB 글 불러오기/저장 (공개 화면은 DB 글만 표시) ---- */
+function postToCard(p){const imgs=normalizeImages(p.images);const cover=imgs.find(x=>x.cover);
+ return {id:p.id,dbId:p.id,section:p.section,sec:secName(p.section),title:p.title||'',text:p.body||'',
+  link:'',link_label:'',image:(cover?cover.url:'')||p.image_url||'',images:imgs,
+  thumbnail:p.thumbnail_url||'',pdf:p.pdf_url||'',allow_zoom:p.allow_zoom===true,
+  state:STATUS_KO[p.status]||'공개',status:STATUS_KO[p.status]||'공개',credit:p.author_name||'',
+  start_date:p.start_date||null,end_date:p.end_date||null,start_time:p.start_time||null,end_time:p.end_time||null}}
+async function loadDbCards(){
+ const token=localStorage.getItem('momomoAdminToken')||'';
+ try{
+  const r=await fetch('api/posts?limit=100'+(token?'&admin=1':''),token?{headers:{'X-Admin-Token':token}}:{});
+  const data=await r.json().catch(()=>null);
+  if(r.ok&&data&&data.ok&&Array.isArray(data.posts)){
+   if(!ISSUE)ISSUE={issue_label:'ISSUE 01',theme:'',cards:[]};
+   ISSUE.cards=data.posts.map(postToCard);
+   if(!ISSUE.cards.some(c=>c.id===SEL))SEL=ISSUE.cards[0]?.id||null;
+   fillForm();renderAll();
+   $('editState').textContent='DB에서 글 '+ISSUE.cards.length+'건을 불러왔어요.'+(token?'':' (열쇠 등록 후 비공개 글도 보여요)');
+   return true;
+  }
+ }catch(e){}
+ return false;
+}
 async function saveChanges(){
  if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}
- if(autoTimer){clearTimeout(autoTimer);autoTimer=null}
- try{localStorage.setItem('momomoIssueDraft',JSON.stringify(ISSUE));localStorage.setItem('momomoIssueSavedAt',new Date().toISOString())}
- catch(e){toast('사진이 커서 저장이 어려워요. 작은 사진으로 다시 올려주세요.');return}
- await publishNow(false);
+ const c=curCard(); if(!c){toast('먼저 글을 골라주세요');return}
+ const token=localStorage.getItem('momomoAdminToken')||'';
+ if(!token){toast('글쓰기 열쇠를 먼저 등록해 주세요');$('editState').textContent='저장 상태: 열쇠가 없어 DB에 저장하지 못했어요. 새 글 올리기 탭에서 열쇠를 등록해 주세요.';return}
+ const period=periodVisible('edit')?readPeriod('f'):{start_date:null,end_date:null,start_time:null,end_time:null};
+ const perErr=periodError(period); if(perErr){toast(perErr);return}
+ $('btnSave').disabled=true;$('editState').textContent='저장 상태: DB에 저장 중…';
+ try{
+  const isDb=/^[0-9a-fA-F-]{36}$/.test(c.dbId||c.id||'');
+  const r=await fetch('api/posts'+(isDb?'?id='+encodeURIComponent(c.dbId||c.id):''),{
+   method:isDb?'PATCH':'POST',headers:{'Content-Type':'application/json','X-Admin-Token':token},
+   body:JSON.stringify({title:(c.title||'').trim(),body:(c.text||'').trim(),section:c.section||'activity',
+    author_name:c.credit||null,status:STATUS_EN[c.state]||'public',
+    image_url:null,pdf_url:(c.pdf||'').trim()||null,thumbnail_url:null,
+    allow_zoom:c.allow_zoom===true,images:normalizeImages(imagesOf('edit')),...period})});
+  const data=await r.json().catch(()=>null);
+  if(r.ok&&data&&data.ok){
+   if(data.post&&data.post.id){c.id=data.post.id;c.dbId=data.post.id;SEL=c.id}
+   $('editState').textContent='저장 상태: DB에 저장됨 · '+new Date().toLocaleTimeString('ko-KR')+' (공개 화면에 반영돼요)';
+   toast('DB에 저장했어요. 공개 화면에서 확인해 주세요');
+  }else if(r.status===401){$('editState').textContent='저장 상태: 열쇠가 맞지 않아요.';toast('열쇠가 맞지 않아요')}
+  else{$('editState').textContent='저장 상태: 저장 실패 · '+((data&&data.message)||r.status);toast('저장하지 못했어요')}
+ }catch(e){$('editState').textContent='저장 상태: 서버 연결 실패';toast('연결하지 못했어요')}
+ finally{if(!isReview())$('btnSave').disabled=false}
 }
 function curCard(){return (ISSUE.cards||[]).find(c=>c.id===SEL)}
 function states(){return JSON.parse(localStorage.getItem('momomoCardStates')||'{}')}
@@ -525,8 +569,9 @@ function makePhotoData(file){
     return canvas.toDataURL('image/jpeg',q);
    };
    let out=render(1200,0.82);
-   if(out.length>300000)out=render(1000,0.75);
-   if(out.length>300000)out=render(800,0.7);
+   for(const [w,q] of [[1000,.75],[800,.7],[640,.65],[480,.6],[360,.55]]){
+    if(out.length<=290000)break; out=render(w,q);
+   }
    resolve(out)};
   img.onerror=reject;img.src=url;
  });
@@ -638,15 +683,23 @@ function revertPhoto(){if(isReview()){toast('검수 역할은 상태만 바꿀 �
  try{setImages('edit',JSON.parse(PREV_PHOTO[c.id]||'[]'))}catch(_){c.image=PREV_PHOTO[c.id];c.images=c.image?[{url:c.image,cover:true}]:[];saveDraft();renderImageManager('edit')}
  delete PREV_PHOTO[c.id];renderAll();toast('이전 사진으로 돌아갔어요')}
 function addCard(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const id='card-'+Date.now();ISSUE.cards.unshift({id,section:'activity',sec:'회원활동',title:'새 글 제목',text:'내용을 써주세요.',link:'',link_label:'',image:'',images:[],allow_zoom:false,pdf:'',thumbnail:'',start_date:null,end_date:null,start_time:null,end_time:null});SEL=id;FILTER='전체';saveDraft();fillForm();renderAll();toast('새 글을 만들었어요. 제목부터 바꿔주세요.')}
-function deleteCard(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const c=curCard();if(!c)return;if(!confirm('이 글을 지울까요?\n'+(c.title||'')))return;ISSUE.cards=ISSUE.cards.filter(x=>x.id!==SEL);SEL=ISSUE.cards[0]?.id||null;saveDraft();fillForm();renderAll();toast('지웠어요')}
+async function deleteCard(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const c=curCard();if(!c)return;if(!confirm('이 글을 지울까요? '+(c.title||'')))return;
+ if(/^[0-9a-fA-F-]{36}$/.test(c.dbId||c.id||'')){
+  const token=localStorage.getItem('momomoAdminToken')||'';
+  if(!token){toast('글쓰기 열쇠를 먼저 등록해 주세요');return}
+  try{const r=await fetch('api/posts?id='+encodeURIComponent(c.dbId||c.id),{method:'DELETE',headers:{'X-Admin-Token':token}});
+   const data=await r.json().catch(()=>null);
+   if(!(r.ok&&data&&data.ok)){toast('지우지 못했어요');return}
+  }catch(e){toast('연결하지 못했어요');return}
+ }
+ ISSUE.cards=ISSUE.cards.filter(x=>x.id!==SEL);SEL=ISSUE.cards[0]?.id||null;fillForm();renderAll();toast('지웠어요')}
 function downloadIssue(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const blob=new Blob([JSON.stringify(ISSUE,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='issue.json';a.click();URL.revokeObjectURL(a.href);toast('저장 파일을 받았어요')}
 function resetIssue(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}if(!confirm('바꾼 내용을 모두 버리고 처음으로 돌아갈까요?'))return;localStorage.removeItem('momomoIssueDraft');ISSUE=JSON.parse(JSON.stringify(ORIGINAL));SEL=ISSUE.cards[0]?.id||null;PREV_PHOTO={};fillForm();renderAll();toast('처음으로 돌아갔어요')}
-initAutoPublish();fetch('content/current/issue.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
- ORIGINAL=d;const draft=localStorage.getItem('momomoIssueDraft');
- ISSUE=draft?JSON.parse(draft):JSON.parse(JSON.stringify(d));
- if(draft)$('editState').textContent='전에 바꾸던 내용을 불러왔어요.';
- SEL=ISSUE.cards?.[0]?.id||null;fillForm();renderAll();
-}).catch(()=>{$('issueMeta').textContent='내용을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.'});
+initAutoPublish();
+ISSUE={issue_label:'ISSUE 01',theme:'',cards:[]};ORIGINAL=ISSUE;
+fetch('content/current/issue.json').then(r=>r.ok?r.json():null).then(d=>{
+ if(d){ISSUE.issue_label=d.issue_label||ISSUE.issue_label;ISSUE.theme=d.theme||''}
+}).catch(()=>{}).finally(()=>{loadDbCards()});
 let SLOT_PREV={};
 fetch('assets/photos/slots.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
  const saved=JSON.parse(localStorage.getItem('momomoSlotPhotos')||'{}');
@@ -664,7 +717,7 @@ function updCheck(){const n=chks.filter(c=>c.checked).length,p=chks.length?Math.
 
 /* ---- 새 글 올리기 (DB, POST /api/posts) ---- */
 function dbTokenState(){const el=$('dbTokenStatus');if(el)el.textContent=localStorage.getItem('momomoAdminToken')?'🔑 글쓰기 열쇠: 등록됨 (값은 보이지 않아요)':'🔑 글쓰기 열쇠: 아직 등록 안 됨'}
-function saveDbToken(){const v=$('dbToken').value.trim();if(!v){toast('열쇠를 붙여넣어 주세요');return}localStorage.setItem('momomoAdminToken',v);$('dbToken').value='';dbTokenState();renderImageManager('new');togglePeriod();toast('열쇠를 이 브라우저에 저장했어요')}
+function saveDbToken(){const v=$('dbToken').value.trim();if(!v){toast('열쇠를 붙여넣어 주세요');return}localStorage.setItem('momomoAdminToken',v);$('dbToken').value='';dbTokenState();renderImageManager('new');togglePeriod();loadDbCards();toast('열쇠를 이 브라우저에 저장했어요')}
 function clearDbToken(){localStorage.removeItem('momomoAdminToken');$('dbToken').value='';dbTokenState();renderImageManager('new');toast('열쇠를 지웠어요')}
 async function submitDbPost(){
  if(isReview()){toast('검수 역할은 글을 올릴 수 없어요');return}
