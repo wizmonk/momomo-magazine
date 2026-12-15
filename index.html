@@ -32,9 +32,9 @@ img{max-width:100%}
 .cover{min-height:100svh;position:relative;display:flex;flex-direction:column;justify-content:flex-end;
   padding:96px clamp(20px,5vw,64px) 40px;color:#fff;overflow:hidden;
   background:
-    radial-gradient(120% 90% at 85% 8%,rgba(255,214,170,.55),transparent 55%),
-    radial-gradient(90% 70% at 12% 88%,rgba(20,10,8,.72),transparent 60%),
-    linear-gradient(158deg,#e3324c 0%,#c8102e 34%,#8c0d26 62%,#3d0714 100%)}
+    linear-gradient(180deg,rgba(10,6,5,.25),rgba(10,6,5,.55) 55%,rgba(10,6,5,.88)),
+    url("assets/photos/web/popcorn.jpg") center 30%/cover no-repeat,
+    linear-gradient(158deg,#e3324c,#3d0714)}
 .cover::before{content:"";position:absolute;inset:0;opacity:.5;
   background:repeating-linear-gradient(115deg,transparent 0 46px,rgba(255,255,255,.05) 46px 47px)}
 .cover::after{content:"";position:absolute;width:62vmin;height:62vmin;border-radius:50%;
@@ -199,8 +199,8 @@ footer .logo{font-family:var(--serif);color:#fff;font-size:34px;font-weight:900;
 <header class="topbar">
   <a class="logo" href="#top">MOMOMO</a>
   <nav>
-    <a href="#members">회원현황</a><a href="#schedule">일정</a><a href="#jobs">구인</a>
-    <a href="#activity">회원활동</a><a href="#gallery">갤러리</a><a href="#archive">이전 호</a>
+    <a href="#activity">회원활동</a><a href="#schedule">일정</a><a href="#jobs">구인</a>
+    <a href="#gallery">갤러리</a><a href="#archive">이전 호</a><a href="#members">회원현황</a>
     <a class="cta" href="https://github.com/wizmonk/momomo-magazine/issues/new?template=submission.yml" target="_blank" rel="noopener">투고하기</a>
   </nav>
 </header>
@@ -230,16 +230,12 @@ footer .logo{font-family:var(--serif);color:#fff;font-size:34px;font-weight:900;
   <div><b>4</b><span>일정</span></div>
 </div>
 
-<!-- 회원현황 -->
-<section id="members">
-  <div class="sec-head"><span class="no">01</span><h2>회원현황</h2>
-    <p>2026년 12월 15일 카카오톡 대화 기준 집계입니다. 회원 표기는 카톡 대화명만 사용합니다.</p></div>
-  <p class="lead">모모모는 촬영과 모델 활동을 나누는 오픈채팅에서 출발했습니다. 현재 <b>전체 76명</b>,
-    회원번호가 아직 없는 회원이 27명, 번호가 겹치는 회원이 15명입니다. 12월 3일 광화문 멘사코리아에서
-    제1회 창립총회를 열었고, 광화문 정기모임은 주 1회로 준비하며 투표가 진행 중입니다.</p>
-  <p class="note">다음 신규 회원번호는 068로 안내된 이력이 있습니다. 번호 없음 회원은 임의로 등록하지 않으며,
-    본인이 대화명을 바꾸는 시점에 명부에 반영합니다.</p>
-  <div class="grid" id="grid-members"></div>
+
+<!-- 회원활동 -->
+<section id="activity" style="background:#fff">
+  <div class="sec-head"><span class="no">01</span><h2>회원활동</h2>
+    <p>촬영 후기와 스팟 추천, 자료 공유처럼 대화 속에서 이어진 활동 기록입니다.</p></div>
+  <div class="grid" id="grid-activity"></div>
 </section>
 
 <!-- 일정 -->
@@ -273,16 +269,10 @@ footer .logo{font-family:var(--serif);color:#fff;font-size:34px;font-weight:900;
   <div class="grid" id="grid-jobs"></div>
 </section>
 
-<!-- 회원활동 -->
-<section id="activity" style="background:#fff">
-  <div class="sec-head"><span class="no">04</span><h2>회원활동</h2>
-    <p>촬영 후기와 스팟 추천, 자료 공유처럼 대화 속에서 이어진 활동 기록입니다.</p></div>
-  <div class="grid" id="grid-activity"></div>
-</section>
 
 <!-- 갤러리 -->
 <section id="gallery">
-  <div class="sec-head"><span class="no">05</span><h2>갤러리</h2>
+  <div class="sec-head"><span class="no">04</span><h2>갤러리</h2>
     <p>이번 호 화보 자리입니다. 생성 이미지 대신 색면 플레이로 구성한 임시 지면이며,
       실제 회원 사진으로 교체할 슬롯입니다.</p></div>
   <div class="gallery" id="grid-gallery"></div>
@@ -292,7 +282,7 @@ footer .logo{font-family:var(--serif);color:#fff;font-size:34px;font-weight:900;
 
 <!-- 투고 -->
 <section id="submit" class="dark">
-  <div class="sec-head"><span class="no">06</span><h2>투고란</h2>
+  <div class="sec-head"><span class="no">05</span><h2>투고란</h2>
     <p>기사, 사진, 자기소개, 구인·구직 소식을 보내 주세요. 검수를 거쳐 다음 호에 실립니다.</p></div>
   <p class="lead" style="color:var(--paper)">투고는 <b>GitHub Issues 양식</b>으로 받습니다.
     섹션 선택, 카톡 대화명, 사진 게재 동의 체크까지 한 번에 접수됩니다.</p>
@@ -309,7 +299,7 @@ footer .logo{font-family:var(--serif);color:#fff;font-size:34px;font-weight:900;
 
 <!-- 이전 호 -->
 <section id="archive">
-  <div class="sec-head"><span class="no">07</span><h2>이전 호 보기</h2>
+  <div class="sec-head"><span class="no">06</span><h2>이전 호 보기</h2>
     <p>다음 호가 발행되는 시점에 이전 판은 기사·사진·배경·테마까지 고정 스냅샷으로 보관됩니다.
       고정판은 수정할 수 없고, 정정은 표기로 남깁니다.</p></div>
   <div id="archive-list"></div>
@@ -324,6 +314,18 @@ footer .logo{font-family:var(--serif);color:#fff;font-size:34px;font-weight:900;
   </button>
   <p class="note">현재 호는 ISSUE 01(WINTER RED)이며, 다음 호 발행 시 이 판이 고정되어 아카이브로 이동합니다.
     저장소에서는 <code>content/issues/&lt;호수&gt;/</code> 폴더에 보관합니다.</p>
+</section>
+
+<!-- 회원현황 -->
+<section id="members">
+  <div class="sec-head"><span class="no">07</span><h2>회원현황</h2>
+    <p>2026년 12월 15일 카카오톡 대화 기준 집계입니다. 회원 표기는 카톡 대화명만 사용합니다.</p></div>
+  <p class="lead">모모모는 촬영과 모델 활동을 나누는 오픈채팅에서 출발했습니다. 현재 <b>전체 76명</b>,
+    회원번호가 아직 없는 회원이 27명, 번호가 겹치는 회원이 15명입니다. 12월 3일 광화문 멘사코리아에서
+    제1회 창립총회를 열었고, 광화문 정기모임은 주 1회로 준비하며 투표가 진행 중입니다.</p>
+  <p class="note">다음 신규 회원번호는 068로 안내된 이력이 있습니다. 번호 없음 회원은 임의로 등록하지 않으며,
+    본인이 대화명을 바꾸는 시점에 명부에 반영합니다.</p>
+  <div class="grid" id="grid-members"></div>
 </section>
 
 <footer>
@@ -499,10 +501,7 @@ function applyIssue(data){
     const t=document.querySelector(".cover .theme");
     if(t&&data.tagline) t.textContent=data.theme+" — "+data.tagline;
   }
-  if(data.background&&data.background.css){
-    const cover=document.querySelector(".cover");
-    if(cover) cover.style.background=data.background.css;
-  }
+  /* 표지 사진(popcorn.jpg)은 issue.json 배경 데이터로 덮어쓰지 않음 */
   renderArchive(data.archive||[]);
   renderCards();
 }
