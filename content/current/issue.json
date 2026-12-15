@@ -142,6 +142,16 @@
   ],
   "cards": [
     {
+      "id": "group-image",
+      "section": "activity",
+      "title": "모모모 — 모델과 모델이 만나는 모임",
+      "kicker": "MOMOMO",
+      "text": "촬영, 크로키, 프로필, 네트워킹. 모모모 단톡방 대표 이미지입니다.",
+      "meta": "모모모",
+      "image": "assets/photos/web/momomo-group.png",
+      "credit": "모모모"
+    },
+    {
       "id": "members",
       "sec": "회원현황",
       "grid": "grid-members",
