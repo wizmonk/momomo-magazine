@@ -59,7 +59,7 @@ body.role-review .readonly-note{display:block}
 <p id="loginState" class="note">아직 로그인하지 않았어요.</p>
 <details style="margin-top:16px"><summary style="font-weight:800;cursor:pointer">역할과 권한 보기 (눌러서 펼치기)</summary>
 <table><tr><th>역할</th><th>할 수 있는 일</th></tr>
-<tr><td>총괄관리자</td><td>모든 일</td></tr><tr><td>발행인</td><td>글과 사진 바꾸기, 발행 준비</td></tr>
+<tr><td>총괄관리자</td><td>모든 일</td></tr><tr><td>발행인</td><td>글 관리, 발행 준비</td></tr>
 <tr><td>편집</td><td>글·구인·일정 바꾸기</td></tr><tr><td>사진</td><td>사진 바꾸기, 동의 확인</td></tr>
 <tr><td>검수</td><td>읽기와 상태 바꾸기만</td></tr></table></details></section>
 </div>
@@ -78,8 +78,10 @@ body.role-review .readonly-note{display:block}
 <p class="note" id="boardSummary"></p>
 
 <div class="acc open" id="acc-edit">
-<button onclick="toggleAcc('acc-edit')"><span>✏️ 글과 사진 바꾸기<small>제목, 내용, 사진을 쉽게 바꿔요</small></span><span>⌄</span></button>
+<button onclick="toggleAcc('acc-edit')"><span>✏️ 글 관리<small>기존 글·사진 바꾸기와 새 글 올리기를 한곳에서 해요</small></span><span>⌄</span></button>
 <div class="body">
+<div class="tabs" id="postTabs"><button id="tabEdit" class="on" onclick="switchPostPane('edit')">✏️ 기존 글 바꾸기</button><button id="tabNew" onclick="switchPostPane('new')">🆕 새 글 올리기</button></div>
+<div id="pane-edit">
 <p class="readonly-note">검수 역할은 글을 읽고 상태만 바꿀 수 있어요.</p>
 <p class="help"><b>①</b> 위쪽에서 종류를 고르고 <b>②</b> 바꿀 글을 누른 뒤 <b>③</b> 아래 칸을 고치면 바로 저장돼요.</p>
 <div class="cols"><div>
@@ -107,12 +109,8 @@ body.role-review .readonly-note{display:block}
 <p class="note" id="editState">저장 상태: 저장됨</p>
 <div class="statusbox" id="publishStatus">공개 반영 상태 확인 중…</div>
 <div class="row hidden" id="retryRow"><button class="ghost" onclick="retryPublish()">🔁 공개 반영 다시 시도</button></div>
-</div></div>
-
-
-<div class="acc" id="acc-dbpost">
-<button onclick="toggleAcc('acc-dbpost')"><span>🆕 새 글 올리기 (DB)<small>제목과 내용을 써서 바로 저장해요. 공개로 올리면 매거진에 보여요</small></span><span>⌄</span></button>
-<div class="body">
+</div>
+<div id="pane-new" class="hidden">
 <p class="help">여기서 쓴 글은 DB에 저장돼요. 상태를 <b>공개</b>로 골라 저장하면 공개 매거진 해당 종류에 새 글로 보이고, 초안·검수·비공개는 보이지 않아요.</p>
 <div class="formgrid"><div><label class="biglabel">제목</label><input id="db_title" maxlength="200" placeholder="예: 팝콘의 촬영 후기"></div>
 <div><label class="biglabel">종류</label>
@@ -128,6 +126,7 @@ body.role-review .readonly-note{display:block}
 </details>
 <div class="row"><button class="big" id="btnDbPost" onclick="submitDbPost()">💾 새 글 저장하기</button></div>
 <p class="note" id="dbPostState"></p>
+</div>
 </div></div>
 
 
@@ -198,7 +197,7 @@ python3 tools/publish_issue.py</code>
 <div class="acc" id="acc-help">
 <button onclick="toggleAcc('acc-help')"><span>❓ 도움말<small>처음이라면 여기부터 읽어보세요</small></span><span>⌄</span></button>
 <div class="body">
-<p><b>글을 바꾸려면</b><br>“글과 사진 바꾸기”를 열고, 종류를 고른 뒤 바꿀 글을 눌러주세요. 칸을 고치면 자동으로 저장돼요.</p>
+<p><b>글을 바꾸려면</b><br>“글 관리”를 열고 “기존 글 바꾸기”에서 종류를 고른 뒤 바꿀 글을 눌러주세요. 칸을 고치면 자동으로 저장돼요.</p>
 <p><b>사진을 바꾸려면</b><br>“사진 파일 고르기”를 눌러 휴대폰·컴퓨터에서 사진을 선택하세요. 잘못 골랐으면 “이전 사진으로 되돌리기”를 누르면 돼요.</p>
 <p><b>수정을 저장하려면</b><br>다 바꾼 뒤 “수정 저장하기”를 눌러주세요. 발행 준비에 공개 반영 열쇠가 등록돼 있으면 공개 매거진까지 자동으로 반영되고, 없으면 이 브라우저에만 저장돼요. 자동 공개 반영을 켜면 고친 뒤 일정 시간 뒤에 저절로 반영돼요. 대표 사진 슬롯 교체는 아직 공개 반영 대상이 아니에요.</p>
 <details><summary style="font-weight:800;cursor:pointer">담당자용: 저장 파일 내려받기</summary><p class="help">공개 화면 반영이 필요할 때 담당자가 쓰는 기능이에요.</p><button class="ghost" onclick="downloadIssue()">issue.json 내려받기</button></details>
@@ -211,8 +210,8 @@ python3 tools/publish_issue.py</code>
 const $=id=>document.getElementById(id);
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)}
 async function login(){const v=$('uid').value.trim()+':'+$('upw').value.trim();const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');if(h==='3c6a726c8ab3823246cf4402ccc8a772ab8b033e272c630d02161be22f797b7d'){$('loginState').textContent='총괄관리자로 로그인됐어요.';$('role').value='총괄관리자';sessionStorage.setItem('momomoAdmin','1');showTools();toast('로그인됐어요')}else{$('loginState').textContent='아이디나 비밀번호가 맞지 않아요. 다시 확인해 주세요.'}}
-const ROLE_MENUS={'총괄관리자':['acc-edit','acc-dbpost','acc-key','acc-photo','acc-publish','acc-help'],'발행인':['acc-edit','acc-dbpost','acc-publish','acc-help'],'편집':['acc-edit','acc-dbpost','acc-help'],'사진':['acc-photo','acc-help'],'검수':['acc-edit','acc-help']};
-const ROLE_NOTES={'총괄관리자':'모든 메뉴를 쓸 수 있어요.','발행인':'글과 사진 바꾸기, 발행 준비 메뉴를 쓸 수 있어요.','편집':'글과 사진 바꾸기 메뉴를 쓸 수 있어요.','사진':'대표 사진 바꾸기 메뉴를 쓸 수 있어요.','검수':'글을 읽고 상태만 바꿀 수 있어요.'};
+const ROLE_MENUS={'총괄관리자':['acc-edit','acc-key','acc-photo','acc-publish','acc-help'],'발행인':['acc-edit','acc-publish','acc-help'],'편집':['acc-edit','acc-help'],'사진':['acc-photo','acc-help'],'검수':['acc-edit','acc-help']};
+const ROLE_NOTES={'총괄관리자':'모든 메뉴를 쓸 수 있어요.','발행인':'글 관리, 발행 준비 메뉴를 쓸 수 있어요.','편집':'글 관리 메뉴를 쓸 수 있어요.','사진':'대표 사진 바꾸기 메뉴를 쓸 수 있어요.','검수':'글을 읽고 상태만 바꿀 수 있어요.'};
 function showTools(){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');applyRole()}
 function logout(){sessionStorage.removeItem('momomoAdmin');$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('loginState').textContent='로그아웃됐어요.';$('upw').value=''}
 if(sessionStorage.getItem('momomoAdmin')==='1'){showTools();$('loginState').textContent='총괄관리자로 로그인됐어요.'}
@@ -224,8 +223,11 @@ function applyRole(){const role=$('role').value,allowed=ROLE_MENUS[role]||[];
  const ro=role==='검수';
  ['f_title','f_section','f_text','f_link','f_link_label','f_photo','btnAdd','btnDelete','btnSave','btnReset','btnRevertPhoto'].forEach(id=>{const el=$(id);if(el)el.disabled=ro});
  $('photoUpload').style.opacity=ro?.45:1;$('photoUpload').style.pointerEvents=ro?'none':'auto';
- $('roleNote').textContent=ROLE_NOTES[role]||''}
+ $('tabNew').classList.toggle('hidden',ro);if(ro)switchPostPane('edit');$('roleNote').textContent=ROLE_NOTES[role]||''}
 function renderRole(){applyRole();toast('역할: '+$('role').value)}
+function switchPostPane(which){if(which==='new'&&isReview()){toast('검수 역할은 글을 올릴 수 없어요');which='edit'}
+ $('pane-edit').classList.toggle('hidden',which!=='edit');$('pane-new').classList.toggle('hidden',which!=='new');
+ $('tabEdit').classList.toggle('on',which==='edit');$('tabNew').classList.toggle('on',which==='new')}
 function toggleAcc(id){document.querySelectorAll('.acc').forEach(a=>{if(a.id===id)a.classList.toggle('open');else a.classList.remove('open')})}
 function copyCmd(id){navigator.clipboard&&navigator.clipboard.writeText($(id).textContent);toast('복사했어요')}
 let ISSUE=null,ORIGINAL=null,SEL=null,FILTER='전체',PREV_PHOTO={};
