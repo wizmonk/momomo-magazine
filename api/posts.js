@@ -26,11 +26,17 @@ const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
 const ALLOWED_STATUSES = ['draft', 'review', 'public', 'private'];
 const SELECT_COLUMNS =
+  'id,title,body,section,author_name,status,image_url,allow_zoom,thumbnail_url,pdf_url,images,created_at,updated_at';
+// images.sql 실행 전(images 컬럼 없음)에도 목록이 깨지지 않게 단계별 폴백한다.
+const MID_SELECT_COLUMNS =
   'id,title,body,section,author_name,status,image_url,allow_zoom,thumbnail_url,pdf_url,created_at,updated_at';
 // zoom_thumbnail.sql 실행 전(컬럼 없음)에도 목록이 깨지지 않게 폴백한다.
 const LEGACY_SELECT_COLUMNS =
   'id,title,body,section,author_name,status,image_url,created_at,updated_at';
 const MAX_THUMBNAIL_LENGTH = 300000; // PDF 첫 페이지/사진 썸네일 data URL 상한
+const MAX_IMAGES = 10; // 글당 사진 최대 장수
+const MAX_IMAGE_DATA_LENGTH = 300000; // 파일 사진 1장 data URL 상한 (축소 저장)
+const MAX_IMAGES_TOTAL_LENGTH = 1500000; // 사진 목록 전체 상한
 
 function supabaseConfig() {
   const url = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
@@ -135,6 +141,40 @@ function isValidThumbnail(value) {
   return isValidImageUrl(value);
 }
 
+/* 사진 여러 장: [{url, cover}] 또는 문자열 배열을 받아 정규화한다.
+   - url은 이미지 주소 또는 축소된 data URL만 허용
+   - cover(대표)는 정확히 1장만 남기고, 지정이 없으면 첫 사진을 대표로 한다 */
+function normalizeImages(raw) {
+  if (raw === undefined || raw === null) return { images: [] };
+  if (!Array.isArray(raw) || raw.length > MAX_IMAGES) return null;
+  const images = [];
+  let total = 0;
+  for (const item of raw) {
+    const url =
+      typeof item === 'string'
+        ? item.trim()
+        : item && typeof item.url === 'string'
+          ? item.url.trim()
+          : '';
+    if (!url) return null;
+    const isData = url.startsWith('data:');
+    if (isData) {
+      if (url.length > MAX_IMAGE_DATA_LENGTH) return null;
+      if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(url)) return null;
+    } else if (!isValidImageUrl(url)) {
+      return null;
+    }
+    total += url.length;
+    if (total > MAX_IMAGES_TOTAL_LENGTH) return null;
+    images.push({ url, cover: !!(item && typeof item === 'object' && item.cover === true) });
+  }
+  if (images.length) {
+    const coverIdx = images.findIndex((x) => x.cover);
+    images.forEach((x, i) => { x.cover = i === (coverIdx >= 0 ? coverIdx : 0); });
+  }
+  return { images };
+}
+
 function parseBody(req) {
   if (!req.body) return {};
   if (typeof req.body === 'object') return req.body;
@@ -177,7 +217,15 @@ async function handleGet(req, res, config) {
       headers: supabaseHeaders(config.key),
     });
     if (!result.response.ok) {
-      // 새 컬럼이 아직 없으면(SQL 미실행) 기존 컬럼으로 재시도
+      // images 컬럼이 아직 없으면(images.sql 미실행) 그 전 컬럼으로 재시도
+      params.set('select', MID_SELECT_COLUMNS);
+      result = await supabaseRequest(config, 'posts?' + params.toString(), {
+        method: 'GET',
+        headers: supabaseHeaders(config.key),
+      });
+    }
+    if (!result.response.ok) {
+      // zoom/thumbnail 컬럼도 없으면(zoom_thumbnail.sql 미실행) 기존 컬럼으로 재시도
       params.set('select', LEGACY_SELECT_COLUMNS);
       result = await supabaseRequest(config, 'posts?' + params.toString(), {
         method: 'GET',
@@ -256,6 +304,9 @@ async function handlePost(req, res, config) {
     typeof body.pdf_url === 'string' && body.pdf_url.trim()
       ? body.pdf_url.trim()
       : null;
+  const normalizedImages = normalizeImages(body.images);
+  const images = normalizedImages ? normalizedImages.images : null;
+  const coverImage = images && images.length ? images.find((x) => x.cover) : null;
 
   if (!title || title.length > MAX_TITLE_LENGTH) {
     return sendJson(res, 400, {
@@ -311,6 +362,18 @@ async function handlePost(req, res, config) {
       message: 'PDF 주소가 올바르지 않습니다.',
     });
   }
+  if (!images) {
+    return sendJson(res, 400, {
+      ok: false, error: 'invalid_images',
+      message: '사진은 최대 ' + MAX_IMAGES + '장까지, 파일 사진은 축소된 크기(약 300KB 이하)로 올려 주세요.',
+    });
+  }
+  // 대표 사진이 주소 형태면 image_url에도 넣어 기존 화면/폴백에서도 대표이미지가 보이게 한다.
+  const effectiveImageUrl =
+    imageUrl || (coverImage && !coverImage.url.startsWith('data:') ? coverImage.url : null);
+  // 대표 사진이 파일(data URL)이고 썸네일이 없으면 대표 사진을 썸네일로도 쓴다.
+  const effectiveThumbnailUrl =
+    thumbnailUrl || (coverImage && coverImage.url.startsWith('data:') ? coverImage.url : null);
 
   let result;
   try {
@@ -325,10 +388,11 @@ async function handlePost(req, res, config) {
         section,
         author_name: authorName,
         status,
-        image_url: imageUrl,
+        image_url: effectiveImageUrl,
         allow_zoom: allowZoom,
-        thumbnail_url: thumbnailUrl,
+        thumbnail_url: effectiveThumbnailUrl,
         pdf_url: pdfUrl,
+        images,
       }),
     });
   } catch (_) {
@@ -337,13 +401,31 @@ async function handlePost(req, res, config) {
 
   let warning;
   if (!result.response.ok) {
-    // 새 컬럼이 아직 없으면(SQL 미실행) 기존 필드만으로 저장하고 경고한다.
+    // images 컬럼이 아직 없으면(images.sql 미실행) 사진 목록 없이 저장하고 경고한다.
+    // 대표 사진은 image_url/thumbnail_url로 이미 들어가 카드 대표이미지는 유지된다.
     try {
       result = await supabaseRequest(config, 'posts', {
         method: 'POST',
         headers: supabaseHeaders(config.key, { Prefer: 'return=representation' }),
         body: JSON.stringify({
-          title, body: text, section, author_name: authorName, status, image_url: imageUrl,
+          title, body: text, section, author_name: authorName, status,
+          image_url: effectiveImageUrl, allow_zoom: allowZoom,
+          thumbnail_url: effectiveThumbnailUrl, pdf_url: pdfUrl,
+        }),
+      });
+      warning = 'images_sql_not_applied';
+    } catch (_) {
+      return upstreamError(res, 'POST posts', 'network');
+    }
+  }
+  if (!result.response.ok) {
+    // zoom/thumbnail 컬럼도 없으면(zoom_thumbnail.sql 미실행) 기존 필드만으로 저장하고 경고한다.
+    try {
+      result = await supabaseRequest(config, 'posts', {
+        method: 'POST',
+        headers: supabaseHeaders(config.key, { Prefer: 'return=representation' }),
+        body: JSON.stringify({
+          title, body: text, section, author_name: authorName, status, image_url: effectiveImageUrl,
         }),
       });
       warning = 'zoom_thumbnail_sql_not_applied';
