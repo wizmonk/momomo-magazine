@@ -1,0 +1,68 @@
+{
+  "rule": "웹용 assets/photos/web/<slot>.jpg, 원본 assets/photos/originals/<slot>.jpg. 파일이 없으면 그라데이션 플레이스홀더 표시. 교체 전 모델·촬영자 동의 확인.",
+  "slots": [
+    {
+      "slot": "cover",
+      "label": "표지 화보",
+      "web": "assets/photos/web/cover.jpg",
+      "original": "assets/photos/originals/cover.jpg",
+      "ratio": "3:4",
+      "credit": "",
+      "consent": false
+    },
+    {
+      "slot": "gal1",
+      "label": "화보 슬롯 01 — Winter Red",
+      "web": "assets/photos/web/gal1.jpg",
+      "original": "assets/photos/originals/gal1.jpg",
+      "ratio": "3:4",
+      "credit": "",
+      "consent": false
+    },
+    {
+      "slot": "gal2",
+      "label": "화보 슬롯 02 — Noir",
+      "web": "assets/photos/web/gal2.jpg",
+      "original": "assets/photos/originals/gal2.jpg",
+      "ratio": "3:4",
+      "credit": "",
+      "consent": false
+    },
+    {
+      "slot": "gal3",
+      "label": "화보 슬롯 03 — Golden Hour",
+      "web": "assets/photos/web/gal3.jpg",
+      "original": "assets/photos/originals/gal3.jpg",
+      "ratio": "3:4",
+      "credit": "",
+      "consent": false
+    },
+    {
+      "slot": "gal4",
+      "label": "화보 슬롯 04 — Velvet",
+      "web": "assets/photos/web/gal4.jpg",
+      "original": "assets/photos/originals/gal4.jpg",
+      "ratio": "3:4",
+      "credit": "",
+      "consent": false
+    },
+    {
+      "slot": "gal5",
+      "label": "화보 슬롯 05 — Cream",
+      "web": "assets/photos/web/gal5.jpg",
+      "original": "assets/photos/originals/gal5.jpg",
+      "ratio": "3:4",
+      "credit": "",
+      "consent": false
+    },
+    {
+      "slot": "gal6",
+      "label": "화보 슬롯 06 — City Walk",
+      "web": "assets/photos/web/gal6.jpg",
+      "original": "assets/photos/originals/gal6.jpg",
+      "ratio": "3:4",
+      "credit": "",
+      "consent": false
+    }
+  ]
+}
