@@ -164,6 +164,16 @@
       "credit": "000/모모/서울/남"
     },
     {
+      "id": "first-assembly",
+      "section": "activity",
+      "title": "제1회 창립총회",
+      "kicker": "ASSEMBLY",
+      "text": "2026년 12월 3일 목요일 오후 7시부터 9시까지 멘사코리아에서 제1회 창립총회가 열렸습니다. 참석 15명, 불참 5명.\n\n총회에서는 멤버들 자기소개와 모모모의 발전 방향 논의, 운영진 구성을 했습니다.",
+      "meta": "2026.12.03 · 멘사코리아",
+      "image": "assets/photos/web/first-assembly.png",
+      "credit": "000/모모/서울/남"
+    },
+    {
       "id": "members",
       "sec": "회원현황",
       "grid": "grid-members",
