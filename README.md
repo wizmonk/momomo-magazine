@@ -39,6 +39,10 @@ GitHub Pages에서는 무시되므로 기존 발행에 영향이 없다. 화면(
   환경변수가 없으면 GET은 빈 목록+안내, POST는 503 안내를 돌려준다.
 - `supabase/schema.sql` — `posts` 테이블과 RLS 정책(공개 글만 anon 읽기, 쓰기는
   service role만). Supabase SQL Editor에서 실행한다.
+- `supabase/zoom_thumbnail.sql` — 사진 확대 허용(`allow_zoom`, 기본 false)과
+  PDF/사진 대표 썸네일(`thumbnail_url`), PDF 주소(`pdf_url`) 컬럼 추가.
+  기존 DB에는 이 파일만 한 번 실행하면 된다(재실행 안전). 실행 전에도
+  목록/저장은 폴백으로 동작하지만 확대·썸네일 설정은 저장되지 않는다.
 
 ### 배포 절차
 1. https://vercel.com 에 GitHub 계정으로 로그인

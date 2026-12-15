@@ -49,6 +49,12 @@ body.role-review .readonly-note{display:block}
 .toggle{display:flex;gap:12px;align-items:flex-start;padding:14px;border:2px solid #f0d5dc;border-radius:14px;margin:12px 0;font-weight:700}
 .toggle input{width:26px;height:26px;flex:0 0 auto}.toggle select{margin-top:10px}
 .stepbox{border:2px solid #f0d5dc;border-radius:14px;padding:14px;margin:12px 0}.stepbox h3{margin:0 0 8px}
+.pv-overlay{position:fixed;inset:0;z-index:50;background:rgba(20,10,14,.72);display:none;align-items:center;justify-content:center;padding:18px}
+.pv-overlay.open{display:flex}
+.pv-sheet{background:#fff;width:min(620px,100%);max-height:92svh;overflow:auto;border-radius:18px;padding:22px;position:relative}
+.pv-sheet img.pv-img{width:100%;max-height:52svh;object-fit:contain;background:#f3e3e8;border-radius:12px}
+.pv-sheet .pv-close{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;padding:0}
+.pv-sheet h3{margin:12px 0 8px;font-size:24px}.pv-sheet .pv-body{white-space:pre-wrap;line-height:1.75}
 </style></head><body>
 <div id="loginView">
 <section class="card" id="login"><h1>MOMOMO</h1><h2>🔐 관리 도구 로그인</h2>
@@ -100,7 +106,12 @@ body.role-review .readonly-note{display:block}
 <div><label class="biglabel">버튼 글자</label><input id="f_link_label" placeholder="예: 인스타그램에서 보기"></div>
 <div><label class="biglabel">지금 상태</label>
 <select id="f_state"><option>초안</option><option>검수</option><option>공개</option><option>비공개</option><option>보관</option></select></div>
-<div class="preview full" style="margin-top:14px"><span class="badge">미리보기 — 이렇게 보여요</span><div id="preview"></div></div>
+<div class="full"><label class="chk"><input type="checkbox" id="f_zoom"><span>사진 확대 허용 <small class="help" style="display:block">체크한 콘텐츠만 공개 화면에서 사진을 눌러 확대할 수 있어요. 기본은 확대하지 않아요.</small></span></label></div>
+<div><label class="biglabel">PDF 주소 (있으면)</label><input id="f_pdf" placeholder="https://...pdf"></div>
+<div><label class="biglabel">PDF 파일로 대표 썸네일 만들기</label>
+<label class="upload">📄 PDF 파일 고르기<input type="file" id="f_pdf_file" accept="application/pdf"></label>
+<p class="help" id="f_thumb_state">PDF를 고르면 첫 페이지를 확대하지 않은 썸네일로 만들어 대표이미지로 써요.</p></div>
+<div class="row full"><button class="ghost" type="button" onclick="openPreview('edit')">👁️ 미리보기</button></div>
 <div class="row full"><button class="ghost" id="btnDelete" onclick="deleteCard()">🗑️ 이 글 삭제</button></div>
 </div></div>
 <hr style="border:1px solid #f0d5dc;margin:22px 0">
@@ -116,6 +127,15 @@ body.role-review .readonly-note{display:block}
 <div><label class="biglabel">종류</label>
 <select id="db_section"><option value="activity">회원활동</option><option value="schedule">일정안내</option><option value="jobs">구인</option><option value="gallery">갤러리</option><option value="submit">투고란</option><option value="members">회원현황</option></select></div>
 <div class="full"><label class="biglabel">내용</label><textarea id="db_body" maxlength="10000" placeholder="읽는 사람이 볼 글을 써주세요"></textarea></div>
+<div><label class="biglabel">대표 사진 주소 (있으면)</label><input id="db_image" placeholder="https://...jpg"></div>
+<div><label class="biglabel">PDF 주소 (있으면)</label><input id="db_pdf" placeholder="https://...pdf"></div>
+<div><label class="biglabel">사진 파일로 썸네일 만들기</label>
+<label class="upload">📷 사진 파일 고르기<input type="file" id="db_photo_file" accept="image/*"></label></div>
+<div><label class="biglabel">PDF 파일로 대표 썸네일 만들기</label>
+<label class="upload">📄 PDF 파일 고르기<input type="file" id="db_pdf_file" accept="application/pdf"></label>
+<p class="help" id="db_thumb_state">PDF를 고르면 첫 페이지를 확대하지 않은 썸네일로 만들어 대표이미지로 써요. PDF 자체는 주소 칸에 올린 링크로 연결해 주세요.</p></div>
+<div class="full"><label class="chk"><input type="checkbox" id="db_zoom"><span>사진 확대 허용 <small class="help" style="display:block">체크한 콘텐츠만 공개 화면에서 사진을 눌러 확대할 수 있어요. 기본은 확대하지 않아요.</small></span></label></div>
+<div class="row full"><button class="ghost" type="button" onclick="openPreview('new')">👁️ 미리보기</button></div>
 <div><label class="biglabel">지금 상태</label>
 <select id="db_status"><option value="draft">초안 (안 보임)</option><option value="review">검수 (안 보임)</option><option value="public">공개 (매거진에 보임)</option><option value="private">비공개 (안 보임)</option></select></div></div>
 <details style="margin-top:14px"><summary style="font-weight:800;cursor:pointer">🔑 글쓰기 열쇠 (한 번만 등록)</summary>
@@ -205,6 +225,10 @@ python3 tools/publish_issue.py</code>
 <p class="note">이 로그인은 화면 잠금 수준이에요. 실제 권한은 GitHub 저장소 권한으로 관리합니다. 관리 메뉴는 공개 매거진에 보이지 않아요.</p>
 </div></div>
 </div></main></div>
+<div class="pv-overlay" id="pvOverlay" role="dialog" aria-modal="true" aria-label="미리보기">
+<div class="pv-sheet"><button class="pv-close ghost" onclick="closePreview()" aria-label="닫기">✕</button>
+<span class="badge">미리보기 — 이렇게 보여요</span><div id="pvContent"></div>
+<div class="row"><button class="big" onclick="closePreview()">닫기</button></div></div></div>
 <div class="toast" id="toast"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -221,7 +245,7 @@ function applyRole(){const role=$('role').value,allowed=ROLE_MENUS[role]||[];
  if(!document.querySelector('.acc.open:not(.hidden)')&&allowed[0])$(allowed[0]).classList.add('open');
  document.body.classList.toggle('role-review',role==='검수');
  const ro=role==='검수';
- ['f_title','f_section','f_text','f_link','f_link_label','f_photo','btnAdd','btnDelete','btnSave','btnReset','btnRevertPhoto'].forEach(id=>{const el=$(id);if(el)el.disabled=ro});
+ ['f_title','f_section','f_text','f_link','f_link_label','f_photo','f_zoom','f_pdf','f_pdf_file','btnAdd','btnDelete','btnSave','btnReset','btnRevertPhoto'].forEach(id=>{const el=$(id);if(el)el.disabled=ro});
  $('photoUpload').style.opacity=ro?.45:1;$('photoUpload').style.pointerEvents=ro?'none':'auto';
  $('tabNew').classList.toggle('hidden',ro);if(ro)switchPostPane('edit');$('roleNote').textContent=ROLE_NOTES[role]||''}
 function renderRole(){applyRole();toast('역할: '+$('role').value)}
@@ -325,41 +349,81 @@ function renderAll(){
  const st=states();const counts={};(ISSUE.cards||[]).forEach(c=>{const s=st[c.id]||c.state||c.status||'공개';counts[s]=(counts[s]||0)+1});
  $('boardSummary').textContent='글 상태: '+['초안','검수','공개','비공개','보관'].map(s=>s+' '+(counts[s]||0)+'개').join(' · ');
  const secs=['전체',...new Set((ISSUE.cards||[]).map(secOf))];
- $('sectionTabs').innerHTML=secs.map(s=>`<button class="${s===FILTER?'on':''}" onclick="setFilter('${esc(s)}')">${esc(s)}</button>`).join('');
+ $('sectionTabs').innerHTML=secs.map(s=>`<button class="${s===FILTER?'on':''}" data-filter="${esc(s)}">${esc(s)}</button>`).join('');
  const list=(ISSUE.cards||[]).filter(c=>FILTER==='전체'||secOf(c)===FILTER);
- $('navList').innerHTML=list.map(c=>`<button class="${c.id===SEL?'on':''}" onclick="selectCard('${esc(c.id)}')"><span class="badge">${esc(secOf(c))}</span> ${esc(c.title||'제목 없음')}${(st[c.id]||c.state||c.status)==='비공개'?' <span class="badge">비공개</span>':''}</button>`).join('')||'<p class="note">이 종류에는 글이 없어요.</p>';
+ $('navList').innerHTML=list.map(c=>`<button class="${c.id===SEL?'on':''}" data-select="${esc(c.id)}"><span class="badge">${esc(secOf(c))}</span> ${esc(c.title||'제목 없음')}${(st[c.id]||c.state||c.status)==='비공개'?' <span class="badge">비공개</span>':''}</button>`).join('')||'<p class="note">이 종류에는 글이 없어요.</p>';
  renderPreview();
 }
 function setFilter(s){FILTER=s;renderAll()}
-function fillForm(){const c=curCard()||{};$('f_title').value=c.title||'';$('f_section').value=c.section||c.sec||'activity';if(![...$('f_section').options].some(o=>o.value===$('f_section').value))$('f_section').value='activity';$('f_text').value=c.text||'';$('f_link').value=c.link||'';$('f_link_label').value=c.link_label||'';$('f_state').value=states()[c.id]||c.state||c.status||'공개'}
-function renderPreview(){const c=curCard();if(!c){$('preview').innerHTML='<p class="note">왼쪽에서 글을 골라주세요.</p>';return}
- $('preview').innerHTML=`${c.image?`<img src="${esc(c.image)}" alt="" onerror="this.remove()">`:''}<p><span class="badge">${esc(secOf(c))}</span></p><h3>${esc(c.title||'')}</h3><p style="white-space:pre-wrap">${esc(c.text||'')}</p>${c.link?`<a class="btn" href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.link_label||'자세히 보기')} →</a>`:''}`}
+$('sectionTabs').addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(b)setFilter(b.dataset.filter)});
+$('navList').addEventListener('click',e=>{const b=e.target.closest('[data-select]');if(b)selectCard(b.dataset.select)});
+function fillForm(){const c=curCard()||{};$('f_title').value=c.title||'';$('f_section').value=c.section||c.sec||'activity';if(![...$('f_section').options].some(o=>o.value===$('f_section').value))$('f_section').value='activity';$('f_text').value=c.text||'';$('f_link').value=c.link||'';$('f_link_label').value=c.link_label||'';$('f_state').value=states()[c.id]||c.state||c.status||'공개';$('f_zoom').checked=c.allow_zoom===true;$('f_pdf').value=c.pdf||'';$('f_thumb_state').textContent=c.thumbnail?'대표 썸네일이 있어요. PDF를 다시 고르면 교체돼요.':'PDF를 고르면 첫 페이지를 확대하지 않은 썸네일로 만들어 대표이미지로 써요.'}
+const safeHref=u=>/^(https?:\/\/|assets\/|content\/)/.test(String(u||''))?u:'';
+function previewHTML(o){
+ const img=o.image||o.thumbnail||'';
+ return `${img?`<img class="pv-img" src="${esc(img)}" alt="" onerror="this.remove()">`:''}
+ ${!img&&o.pdf?'<p><span class="badge">PDF</span></p>':''}
+ <p><span class="badge">${esc(o.sec||'')}</span> <span class="badge">${o.allow_zoom?'사진 확대 허용':'사진 확대 안 함'}</span></p>
+ <h3>${esc(o.title||'제목 없음')}</h3><p class="pv-body">${esc(o.text||'')}</p>
+ ${safeHref(o.link)?`<a class="btn" href="${esc(o.link)}" target="_blank" rel="noopener noreferrer">${esc(o.link_label||'자세히 보기')} →</a>`:''}
+ ${safeHref(o.pdf)?`<p style="margin-top:12px"><a class="btn ghost" href="${esc(o.pdf)}" target="_blank" rel="noopener noreferrer">PDF 새 창으로 열기 →</a></p>`:''}`;
+}
+function openPreview(which){
+ let o;
+ if(which==='new'){
+  o={sec:$('db_section').selectedOptions[0]?.textContent||'',title:$('db_title').value,text:$('db_body').value,
+     image:$('db_image').value.trim(),thumbnail:DB_THUMB,pdf:$('db_pdf').value.trim(),allow_zoom:$('db_zoom').checked};
+ }else{
+  const c=curCard(); if(!c){toast('먼저 글을 골라주세요');return}
+  o={sec:secOf(c),title:c.title,text:c.text,image:c.image,thumbnail:c.thumbnail,pdf:c.pdf,link:c.link,link_label:c.link_label,allow_zoom:c.allow_zoom===true};
+ }
+ $('pvContent').innerHTML=previewHTML(o);
+ $('pvOverlay').classList.add('open');document.body.style.overflow='hidden';
+}
+function closePreview(){$('pvOverlay').classList.remove('open');document.body.style.overflow='';}
+$('pvOverlay').addEventListener('click',e=>{if(e.target.id==='pvOverlay')closePreview()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePreview()});
+function renderPreview(){/* 상시 미리보기 없음 — 미리보기 버튼 팝업으로만 표시 */}
 function selectCard(id){SEL=id;fillForm();renderAll()}
-const fieldMap={f_title:'title',f_section:'section',f_text:'text',f_link:'link',f_link_label:'link_label'};
-Object.keys(fieldMap).forEach(id=>{document.addEventListener('input',e=>{if(e.target.id!==id||isReview())return;const c=curCard();if(!c)return;c[fieldMap[id]]=e.target.value;if(id==='f_section')c.sec=secName(e.target.value);saveDraft();renderAll()})});
+const fieldMap={f_title:'title',f_section:'section',f_text:'text',f_link:'link',f_link_label:'link_label',f_pdf:'pdf'};
+let renderTimer=null;
+function scheduleRender(){clearTimeout(renderTimer);renderTimer=setTimeout(renderAll,250)}
+document.addEventListener('input',e=>{
+ const id=e.target.id; if(!(id in fieldMap)||isReview())return;
+ const c=curCard(); if(!c)return;
+ c[fieldMap[id]]=e.target.value; if(id==='f_section')c.sec=secName(e.target.value);
+ saveDraft(); scheduleRender();
+});
 document.addEventListener('change',e=>{
  if(e.target.id==='f_state'){const c=curCard();if(!c)return;const st=states();st[c.id]=e.target.value;c.state=e.target.value;c.status=e.target.value;localStorage.setItem('momomoCardStates',JSON.stringify(st));saveDraft();renderAll();toast(e.target.value==='비공개'?'비공개로 바꿨어요. 공개 화면에 보이지 않아요':'상태를 바꿨어요')}
+ if(e.target.id==='f_zoom'){if(isReview())return;const c=curCard();if(!c)return;c.allow_zoom=e.target.checked;saveDraft();toast(e.target.checked?'사진 확대를 허용했어요':'사진 확대를 하지 않아요')}
+ if(e.target.id==='f_pdf_file'){if(isReview())return;const f=e.target.files[0];const c=curCard();e.target.value='';if(!f||!c)return;
+  $('f_thumb_state').textContent='PDF 첫 페이지 썸네일을 만드는 중…';
+  makePdfThumb(f).then(t=>{c.thumbnail=t;saveDraft();$('f_thumb_state').textContent='대표 썸네일을 만들었어요. 미리보기로 확인해 보세요.';toast('PDF 썸네일을 만들었어요')})
+  .catch(()=>{$('f_thumb_state').textContent='썸네일을 만들지 못했어요. PDF 주소만 넣어도 PDF 표시로 나와요.';toast('썸네일 생성 실패')});return}
  if(e.target.id==='f_photo'){if(isReview())return;const f=e.target.files[0];const c=curCard();if(!f||!c)return;PREV_PHOTO[c.id]=c.image||'';const r=new FileReader();r.onload=()=>{c.image=r.result;saveDraft();renderAll();toast('사진을 바꿨어요')};r.readAsDataURL(f);e.target.value=''}
 });
 function revertPhoto(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const c=curCard();if(!c)return;if(!(c.id in PREV_PHOTO)){toast('되돌릴 이전 사진이 없어요');return}c.image=PREV_PHOTO[c.id];delete PREV_PHOTO[c.id];saveDraft();renderAll();toast('이전 사진으로 돌아갔어요')}
-function addCard(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const id='card-'+Date.now();ISSUE.cards.unshift({id,section:'activity',sec:'회원활동',title:'새 글 제목',text:'내용을 써주세요.',link:'',link_label:'',image:''});SEL=id;FILTER='전체';saveDraft();fillForm();renderAll();toast('새 글을 만들었어요. 제목부터 바꿔주세요.')}
+function addCard(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const id='card-'+Date.now();ISSUE.cards.unshift({id,section:'activity',sec:'회원활동',title:'새 글 제목',text:'내용을 써주세요.',link:'',link_label:'',image:'',allow_zoom:false,pdf:'',thumbnail:''});SEL=id;FILTER='전체';saveDraft();fillForm();renderAll();toast('새 글을 만들었어요. 제목부터 바꿔주세요.')}
 function deleteCard(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const c=curCard();if(!c)return;if(!confirm('이 글을 지울까요?\n'+(c.title||'')))return;ISSUE.cards=ISSUE.cards.filter(x=>x.id!==SEL);SEL=ISSUE.cards[0]?.id||null;saveDraft();fillForm();renderAll();toast('지웠어요')}
 function downloadIssue(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const blob=new Blob([JSON.stringify(ISSUE,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='issue.json';a.click();URL.revokeObjectURL(a.href);toast('저장 파일을 받았어요')}
 function resetIssue(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}if(!confirm('바꾼 내용을 모두 버리고 처음으로 돌아갈까요?'))return;localStorage.removeItem('momomoIssueDraft');ISSUE=JSON.parse(JSON.stringify(ORIGINAL));SEL=ISSUE.cards[0]?.id||null;PREV_PHOTO={};fillForm();renderAll();toast('처음으로 돌아갔어요')}
-initAutoPublish();fetch('content/current/issue.json').then(r=>r.json()).then(d=>{
+initAutoPublish();fetch('content/current/issue.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
  ORIGINAL=d;const draft=localStorage.getItem('momomoIssueDraft');
  ISSUE=draft?JSON.parse(draft):JSON.parse(JSON.stringify(d));
  if(draft)$('editState').textContent='전에 바꾸던 내용을 불러왔어요.';
  SEL=ISSUE.cards?.[0]?.id||null;fillForm();renderAll();
 }).catch(()=>{$('issueMeta').textContent='내용을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.'});
 let SLOT_PREV={};
-fetch('assets/photos/slots.json').then(r=>r.json()).then(d=>{
+fetch('assets/photos/slots.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
  const saved=JSON.parse(localStorage.getItem('momomoSlotPhotos')||'{}');
- $('slots').innerHTML=(d.slots||[]).map(s=>`<div class="slot"><img id="slotimg-${esc(s.slot)}" src="${esc(saved[s.slot]||s.web)}" alt="${esc(s.label)}" onerror="this.style.display='none'"><h3>${esc(s.label)}</h3>
- <label class="upload">📷 사진 파일 고르기<input type="file" accept="image/*" onchange="changeSlot('${esc(s.slot)}',this)"></label>
- <div class="row"><button class="ghost" onclick="revertSlot('${esc(s.slot)}','${esc(s.web)}')">↩️ 이전 사진으로 되돌리기</button></div>
+ $('slots').innerHTML=(d.slots||[]).filter(s=>/^[a-zA-Z0-9_-]+$/.test(s.slot)).map(s=>`<div class="slot"><img id="slotimg-${esc(s.slot)}" src="${esc(saved[s.slot]||s.web)}" alt="${esc(s.label)}" onerror="this.style.display='none'"><h3>${esc(s.label)}</h3>
+ <label class="upload">📷 사진 파일 고르기<input type="file" accept="image/*" data-slot="${esc(s.slot)}"></label>
+ <div class="row"><button class="ghost" data-revert="${esc(s.slot)}" data-orig="${esc(s.web)}">↩️ 이전 사진으로 되돌리기</button></div>
  <label class="chk"><input type="checkbox" ${s.consent?'checked':''}> 모델과 촬영자 동의를 확인했어요</label></div>`).join('');
 }).catch(()=>{$('slots').innerHTML='<p class="note">사진 목록을 불러오지 못했어요.</p>'});
+$('slots').addEventListener('change',e=>{if(e.target.dataset.slot)changeSlot(e.target.dataset.slot,e.target)});
+$('slots').addEventListener('click',e=>{const b=e.target.closest('[data-revert]');if(b)revertSlot(b.dataset.revert,b.dataset.orig)});
 function changeSlot(slot,input){const f=input.files[0];if(!f)return;const img=$('slotimg-'+slot);SLOT_PREV[slot]=img.src;const r=new FileReader();r.onload=()=>{img.src=r.result;img.style.display='block';const saved=JSON.parse(localStorage.getItem('momomoSlotPhotos')||'{}');saved[slot]=r.result;try{localStorage.setItem('momomoSlotPhotos',JSON.stringify(saved))}catch(e){toast('사진이 커서 저장이 어려워요. 작은 사진으로 다시 올려주세요.')}toast('사진을 바꿨어요')};r.readAsDataURL(f);input.value=''}
 function revertSlot(slot,orig){const img=$('slotimg-'+slot);img.src=SLOT_PREV[slot]||orig;img.style.display='block';const saved=JSON.parse(localStorage.getItem('momomoSlotPhotos')||'{}');delete saved[slot];localStorage.setItem('momomoSlotPhotos',JSON.stringify(saved));toast('이전 사진으로 돌아갔어요')}
 const chks=[...document.querySelectorAll('.chkbox')];const savedChk=JSON.parse(localStorage.getItem('momomoChecklist')||'[]');chks.forEach((c,i)=>{c.checked=!!savedChk[i];c.onchange=()=>{localStorage.setItem('momomoChecklist',JSON.stringify(chks.map(x=>x.checked)));updCheck()}});
@@ -382,11 +446,15 @@ async function submitDbPost(){
  btn.disabled=true;$('dbPostState').textContent='저장하는 중…';
  try{
   const r=await fetch('api/posts',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Token':token},
-   body:JSON.stringify({title,body,section:$('db_section').value,status})});
+   body:JSON.stringify({title,body,section:$('db_section').value,status,
+    image_url:$('db_image').value.trim()||null,pdf_url:$('db_pdf').value.trim()||null,
+    thumbnail_url:DB_THUMB||null,allow_zoom:$('db_zoom').checked})});
   const data=await r.json().catch(()=>null);
   if(r.ok&&data&&data.ok){
-   $('db_title').value='';$('db_body').value='';
-   $('dbPostState').textContent=status==='public'?'저장됐어요. 공개 매거진에 새 글로 보여요.':'저장됐어요. 지금 상태에서는 공개 매거진에 보이지 않아요.';
+   $('db_title').value='';$('db_body').value='';$('db_image').value='';$('db_pdf').value='';$('db_zoom').checked=false;DB_THUMB='';
+   $('db_thumb_state').textContent='PDF를 고르면 첫 페이지를 확대하지 않은 썸네일로 만들어 대표이미지로 써요. PDF 자체는 주소 칸에 올린 링크로 연결해 주세요.';
+   $('dbPostState').textContent=(status==='public'?'저장됐어요. 공개 매거진에 새 글로 보여요.':'저장됐어요. 지금 상태에서는 공개 매거진에 보이지 않아요.')
+    +(data.warning?' 다만 확대·썸네일 설정은 DB SQL(zoom_thumbnail.sql) 실행 후부터 반영돼요.':'');
    toast('새 글을 저장했어요');
   }else if(r.status===401){
    $('dbPostState').textContent='열쇠가 맞지 않아요. 열쇠를 지우고 다시 등록해 주세요.';toast('열쇠가 맞지 않아요');
@@ -397,6 +465,54 @@ async function submitDbPost(){
   $('dbPostState').textContent='서버에 연결하지 못했어요. Vercel 주소에서 열었는지 확인해 주세요.';toast('연결하지 못했어요');
  }finally{btn.disabled=false}
 }
+/* ---- PDF 첫 페이지 썸네일 / 사진 썸네일 ---- */
+let DB_THUMB='';
+let pdfJsPromise=null;
+function loadPdfJs(){
+ if(pdfJsPromise)return pdfJsPromise;
+ pdfJsPromise=new Promise((resolve,reject)=>{
+  const sc=document.createElement('script');
+  sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  sc.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';resolve(window.pdfjsLib)};
+  sc.onerror=reject;document.head.appendChild(sc);
+ });
+ return pdfJsPromise;
+}
+/* 첫 페이지를 원본 비율 그대로, 최대 폭 640px로만 축소해 썸네일 생성 (확대 없음) */
+async function makePdfThumb(file){
+ const lib=await loadPdfJs();
+ const buf=await file.arrayBuffer();
+ const doc=await lib.getDocument({data:buf}).promise;
+ const page=await doc.getPage(1);
+ const base=page.getViewport({scale:1});
+ const scale=Math.min(1,640/base.width);
+ const vp=page.getViewport({scale});
+ const canvas=document.createElement('canvas');
+ canvas.width=Math.round(vp.width);canvas.height=Math.round(vp.height);
+ await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
+ return canvas.toDataURL('image/jpeg',0.82);
+}
+function makeImageThumb(file){
+ return new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);
+   const scale=Math.min(1,800/img.naturalWidth);
+   const canvas=document.createElement('canvas');
+   canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);
+   canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+   resolve(canvas.toDataURL('image/jpeg',0.82))};
+  img.onerror=reject;img.src=url;
+ });
+}
+document.addEventListener('change',e=>{
+ if(e.target.id==='db_pdf_file'){const f=e.target.files[0];e.target.value='';if(!f)return;
+  $('db_thumb_state').textContent='PDF 첫 페이지 썸네일을 만드는 중…';
+  makePdfThumb(f).then(t=>{DB_THUMB=t;$('db_thumb_state').textContent='대표 썸네일을 만들었어요. 미리보기로 확인해 보세요.';toast('PDF 썸네일을 만들었어요')})
+  .catch(()=>{$('db_thumb_state').textContent='썸네일을 만들지 못했어요. PDF 주소만 넣어도 PDF 표시로 나와요.';toast('썸네일 생성 실패')});}
+ if(e.target.id==='db_photo_file'){const f=e.target.files[0];e.target.value='';if(!f)return;
+  makeImageThumb(f).then(t=>{DB_THUMB=t;$('db_thumb_state').textContent='사진 썸네일을 만들었어요. 미리보기로 확인해 보세요.';toast('사진 썸네일을 만들었어요')})
+  .catch(()=>toast('사진을 읽지 못했어요'));}
+});
 dbTokenState();
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='uid'||e.target.id==='upw'))login()});
 
