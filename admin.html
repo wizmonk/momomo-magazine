@@ -47,7 +47,7 @@ python3 tools/publish_issue.py</code><button onclick="copyCmd('cmd2')">명령 �
 </div></main>
 <script>
 const $=id=>document.getElementById(id);
-async function login(){const v=$('uid').value+':'+$('upw').value;const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');if(h==='3c6a726c8ab3823246cf4402ccc8a772ab8b033e272c630d02161be22f797b7d'){$('loginState').textContent='총괄관리자로 로그인됨';$('role').value='총괄관리자';sessionStorage.setItem('momomoAdmin','1');showTools();renderRole()}else{$('loginState').textContent='아이디 또는 비밀번호가 맞지 않습니다'}}
+async function login(){const v=$('uid').value.trim()+':'+$('upw').value.trim();const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');if(h==='3c6a726c8ab3823246cf4402ccc8a772ab8b033e272c630d02161be22f797b7d'){$('loginState').textContent='총괄관리자로 로그인됨';$('role').value='총괄관리자';sessionStorage.setItem('momomoAdmin','1');showTools();renderRole()}else{$('loginState').textContent='아이디 또는 비밀번호가 맞지 않습니다'}}
 function showTools(){$('tools').classList.remove('hidden');$('logoutBtn').classList.remove('hidden')}
 function logout(){sessionStorage.removeItem('momomoAdmin');$('tools').classList.add('hidden');$('logoutBtn').classList.add('hidden');$('loginState').textContent='로그아웃됨';$('upw').value=''}
 if(sessionStorage.getItem('momomoAdmin')==='1'){showTools();$('loginState').textContent='총괄관리자로 로그인됨'}
@@ -67,4 +67,4 @@ fetch('assets/photos/slots.json').then(r=>r.json()).then(d=>{
  $('slots').innerHTML=(d.slots||[]).map(s=>`<div class="item"><img class="slotimg" src="${s.web}" alt="${s.label}" onerror="this.remove()"><b>${s.label}</b><p class="note">${s.web}<br>원본 ${s.original}<br>비율 ${s.ratio}</p><label><input type="checkbox" ${s.consent?'checked':''}> 모델·촬영자 동의 확인</label><span class="badge">${s.consent?'교체 가능':'동의 대기 / 플레이스홀더'}</span></div>`).join('');
 }).catch(()=>{$('slots').innerHTML='<p class="note">slots.json을 불러오지 못했습니다.</p>'});
 const chks=[...document.querySelectorAll('.chk')];const savedChk=JSON.parse(localStorage.getItem('momomoChecklist')||'[]');chks.forEach((c,i)=>{c.checked=!!savedChk[i];c.onchange=()=>{localStorage.setItem('momomoChecklist',JSON.stringify(chks.map(x=>x.checked)));updCheck()}});function updCheck(){const n=chks.filter(c=>c.checked).length,p=chks.length?Math.round(n/chks.length*100):0;$('checkProgress').textContent=`진행률 ${p}% (${n}/${chks.length})`;$('checkBar').style.width=p+'%'}updCheck();
-</script></body></html>
+</script><script>document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='uid'||e.target.id==='upw'))login()})</script></body></html>
