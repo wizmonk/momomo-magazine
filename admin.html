@@ -10,20 +10,21 @@ button.ghost,.btn.ghost{background:#3a272f}input,select{padding:10px;border-radi
 .badge{display:inline-block;padding:3px 8px;border-radius:99px;background:#5c0a1e;font-size:12px}table{width:100%;border-collapse:collapse}td,th{padding:9px;border-bottom:1px solid #4a2b36;text-align:left}
 code{background:#100b0e;padding:10px;display:block;border-radius:10px;overflow:auto;white-space:pre-wrap}.note{color:#d8b7c1;font-size:14px}
 label{display:flex;gap:8px;align-items:center;margin:8px 0}label input{width:auto}
+.hidden{display:none!important}.slotimg{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:linear-gradient(160deg,#c8102e,#2a0a14)}.progress{height:12px;background:#3a272f;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:#c8102e;width:0;transition:.3s}
 @media(max-width:640px){h1{font-size:24px}.wrap{padding:12px}}
 </style></head><body>
 <header><h1>MOMOMO ADMIN</h1><p>관리 도구 · 정적 시안 — 실제 인증이 아닙니다. 실제 권한은 GitHub 저장소 권한으로 관리합니다.</p></header>
 <main class="wrap">
 <section class="card" id="login"><h2>로그인</h2><p class="note">총괄관리자 시안 로그인입니다. 비밀번호는 저장·전송되지 않습니다.</p>
 <div class="grid"><input id="uid" placeholder="아이디" autocomplete="username"><input id="upw" type="password" placeholder="비밀번호" autocomplete="current-password"><button onclick="login()">로그인</button></div>
-<p id="loginState">로그인 전</p>
+<p id="loginState">로그인 전</p><button class="ghost hidden" id="logoutBtn" onclick="logout()">로그아웃</button>
 <label>역할 전환 <select id="role" onchange="renderRole()"><option>총괄관리자</option><option>발행인</option><option>편집</option><option>사진</option><option>검수</option></select></label>
 <table><tr><th>역할</th><th>권한</th></tr>
 <tr><td>총괄관리자</td><td>전 권한 — 계정·역할·저장소·발행 확정</td></tr>
 <tr><td>발행인</td><td>발행 확정, 이전 호 고정</td></tr><tr><td>편집</td><td>기사·구인·일정 편집</td></tr>
 <tr><td>사진</td><td>사진 슬롯 교체, 동의 확인</td></tr><tr><td>검수</td><td>검수 승인/반려</td></tr></table></section>
 
-<section class="card"><h2>콘텐츠 상태 보드</h2><p class="note" id="issueMeta">불러오는 중…</p>
+<div id="tools" class="hidden"><section class="card"><h2>콘텐츠 상태 보드</h2><p class="note" id="issueMeta">불러오는 중…</p>
 <div class="grid" id="board"></div><h3>카드 목록</h3><div class="grid" id="cards"></div></section>
 
 <section class="card"><h2>사진 슬롯 교체</h2><p class="note">웹용 assets/photos/web/&lt;slot&gt;.jpg · 원본 assets/photos/originals/&lt;slot&gt;.jpg</p><div class="grid" id="slots"></div></section>
@@ -38,24 +39,32 @@ python3 tools/publish_issue.py</code><button onclick="copyCmd('cmd2')">명령 �
 <p><a class="btn" href="https://github.com/wizmonk/momomo-magazine/issues" target="_blank" rel="noopener">투고 Issues</a>
 <a class="btn ghost" href="https://github.com/wizmonk/momomo-magazine" target="_blank" rel="noopener">GitHub 저장소</a>
 <a class="btn ghost" href="index.html">공개 매거진</a></p>
-<label><input type="checkbox"> 일요일 저녁 카톡 대화 파일 반영</label>
-<label><input type="checkbox"> 호별 테마·배경이미지·예시 콘텐츠 교체</label>
-<label><input type="checkbox"> 실사진 동의 확인 및 슬롯 교체</label>
-<label><input type="checkbox"> 이전 호 고정 아카이브</label>
-<label><input type="checkbox"> 월요일 오전 10시 발행 확인</label></section>
-</main>
+<p id="checkProgress" class="note">진행률 0%</p><div class="progress"><i id="checkBar"></i></div><label><input type="checkbox" class="chk"> 일요일 저녁 카톡 대화 파일 반영</label>
+<label><input type="checkbox" class="chk"> 호별 테마·배경이미지·예시 콘텐츠 교체</label>
+<label><input type="checkbox" class="chk"> 실사진 동의 확인 및 슬롯 교체</label>
+<label><input type="checkbox" class="chk"> 이전 호 고정 아카이브</label>
+<label><input type="checkbox" class="chk"> 월요일 오전 10시 발행 확인</label></section>
+</div></main>
 <script>
 const $=id=>document.getElementById(id);
-async function login(){const v=$('uid').value+':'+$('upw').value;const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');if(h==='3c6a726c8ab3823246cf4402ccc8a772ab8b033e272c630d02161be22f797b7d'){$('loginState').textContent='총괄관리자로 로그인됨';$('role').value='총괄관리자';renderRole()}else{$('loginState').textContent='아이디 또는 비밀번호가 맞지 않습니다'}}
+async function login(){const v=$('uid').value+':'+$('upw').value;const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');if(h==='3c6a726c8ab3823246cf4402ccc8a772ab8b033e272c630d02161be22f797b7d'){$('loginState').textContent='총괄관리자로 로그인됨';$('role').value='총괄관리자';sessionStorage.setItem('momomoAdmin','1');showTools();renderRole()}else{$('loginState').textContent='아이디 또는 비밀번호가 맞지 않습니다'}}
+function showTools(){$('tools').classList.remove('hidden');$('logoutBtn').classList.remove('hidden')}
+function logout(){sessionStorage.removeItem('momomoAdmin');$('tools').classList.add('hidden');$('logoutBtn').classList.add('hidden');$('loginState').textContent='로그아웃됨';$('upw').value=''}
+if(sessionStorage.getItem('momomoAdmin')==='1'){showTools();$('loginState').textContent='총괄관리자로 로그인됨'}
 function renderRole(){const r=$('role').value;$('loginState').textContent='현재 역할: '+r+(r==='총괄관리자'?' · 전 권한':' · 제한 권한 (시안)')}
 function copyCmd(id){navigator.clipboard&&navigator.clipboard.writeText($(id).textContent)}
 fetch('content/current/issue.json').then(r=>r.json()).then(d=>{
  $('issueMeta').textContent=(d.issue_label||'')+' · '+(d.theme||'')+' · '+(d.publish_at||'')+' · '+(d.updated_from||'');
  const states=['초안','검수','공개','보관'];
- $('board').innerHTML=states.map(s=>`<div class="item"><b>${s}</b><p>${s==='공개'?(d.cards||[]).length+'개 카드':s==='보관'?((d.archive||[]).length+'개 이전 호'):'0개'}</p></div>`).join('');
- $('cards').innerHTML=(d.cards||[]).map(c=>`<div class="item"><span class="badge">${c.sec||''}</span><h3>${c.title||''}</h3><p class="note">${c.state||''} ${c.foot||''}</p>${c.link?`<a class="btn ghost" href="${c.link}" target="_blank" rel="noopener">${c.link_label||'링크 열기'}</a>`:''}</div>`).join('');
+ const saved=JSON.parse(localStorage.getItem('momomoCardStates')||'{}');
+ const stateOf=c=>saved[c.id]||'공개';
+ const renderBoard=()=>{$('board').innerHTML=states.map(s=>`<div class="item"><b>${s}</b><p>${(d.cards||[]).filter(c=>stateOf(c)===s).length}개 카드</p></div>`).join('')};
+ renderBoard();
+ $('cards').innerHTML=(d.cards||[]).map(c=>`<div class="item"><span class="badge">${c.sec||''}</span> ${c.link?'<span class="badge">링크 있음</span>':''}<h3>${c.title||''}</h3><p class="note">${c.state||''} ${c.foot||''}</p><label>상태 <select data-card="${c.id}" class="stateSel">${states.map(s=>`<option ${stateOf(c)===s?'selected':''}>${s}</option>`).join('')}</select></label>${c.link?`<a class="btn ghost" href="${c.link}" target="_blank" rel="noopener">${c.link_label||'링크 열기'}</a>`:''}</div>`).join('');
+ document.querySelectorAll('.stateSel').forEach(sel=>sel.onchange=()=>{saved[sel.dataset.card]=sel.value;localStorage.setItem('momomoCardStates',JSON.stringify(saved));renderBoard()});
 }).catch(()=>{$('issueMeta').textContent='issue.json을 불러오지 못했습니다. 로컬 서버에서 열어주세요.'});
 fetch('assets/photos/slots.json').then(r=>r.json()).then(d=>{
- $('slots').innerHTML=(d.slots||[]).map(s=>`<div class="item"><b>${s.label}</b><p class="note">${s.web}<br>원본 ${s.original}<br>비율 ${s.ratio}</p><label><input type="checkbox" ${s.consent?'checked':''}> 모델·촬영자 동의 확인</label><span class="badge">${s.consent?'교체 가능':'동의 대기 / 플레이스홀더'}</span></div>`).join('');
+ $('slots').innerHTML=(d.slots||[]).map(s=>`<div class="item"><img class="slotimg" src="${s.web}" alt="${s.label}" onerror="this.remove()"><b>${s.label}</b><p class="note">${s.web}<br>원본 ${s.original}<br>비율 ${s.ratio}</p><label><input type="checkbox" ${s.consent?'checked':''}> 모델·촬영자 동의 확인</label><span class="badge">${s.consent?'교체 가능':'동의 대기 / 플레이스홀더'}</span></div>`).join('');
 }).catch(()=>{$('slots').innerHTML='<p class="note">slots.json을 불러오지 못했습니다.</p>'});
+const chks=[...document.querySelectorAll('.chk')];const savedChk=JSON.parse(localStorage.getItem('momomoChecklist')||'[]');chks.forEach((c,i)=>{c.checked=!!savedChk[i];c.onchange=()=>{localStorage.setItem('momomoChecklist',JSON.stringify(chks.map(x=>x.checked)));updCheck()}});function updCheck(){const n=chks.filter(c=>c.checked).length,p=chks.length?Math.round(n/chks.length*100):0;$('checkProgress').textContent=`진행률 ${p}% (${n}/${chks.length})`;$('checkBar').style.width=p+'%'}updCheck();
 </script></body></html>
