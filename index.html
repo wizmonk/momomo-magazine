@@ -458,7 +458,7 @@ const FALLBACK_CARDS = [
   meta:"투고 접수",link:"https://github.com/wizmonk/momomo-magazine/issues/new?template=submission.yml",link_label:"투고 양식 열기"},
 ];
 
-let CARDS = FALLBACK_CARDS;
+let CARDS = []; /* 카드는 DB(/api/posts)에서만 렌더 — issue.json은 표지/통계/테마/아카이브용 */
 let order = CARDS.map(c=>c.id);
 let current = 0;
 let ISSUE = null;
@@ -517,6 +517,11 @@ function renderCards(){
   for(const g of ["grid-members","grid-schedule","grid-jobs","grid-activity","grid-gallery","grid-submit"]){
     const el=document.getElementById(g); if(el) el.innerHTML="";
   }
+  const filled=new Set(vis.map(c=>c.grid));
+  for(const g of ["grid-members","grid-schedule","grid-jobs","grid-activity","grid-gallery","grid-submit"]){
+    const el=document.getElementById(g);
+    if(el&&!filled.has(g)) el.innerHTML='<p class="empty-note" style="color:var(--muted);line-height:1.7">아직 올라온 글이 없어요.</p>';
+  }
   for(const c of vis){
     if(!c.grid) continue;
     const el=document.getElementById(c.grid); if(!el) continue;
@@ -529,7 +534,6 @@ function renderCards(){
 function applyIssue(data){
   if(!data) return;
   ISSUE=data;
-  if(Array.isArray(data.cards)&&data.cards.length) CARDS=data.cards.map(c=>({plate:"p-red",tag:c.kicker||c.section||"",big:c.title||"",sec:c.section||"",foot:c.meta||"",state:"",text:c.text||"",...c,grid:c.grid||({gallery:"grid-gallery",activity:"grid-activity",members:"grid-members",schedule:"grid-schedule",jobs:"grid-jobs",submit:"grid-submit"}[c.section]||"grid-activity")}));
   if(data.stats){
     const vals=[data.stats.members_total,data.stats.members_without_number,data.stats.model_recruits,data.stats.board_posts,data.stats.schedules];
     document.querySelectorAll(".stats b").forEach((el,i)=>{ if(vals[i]!=null) el.textContent=vals[i]; });
@@ -583,19 +587,18 @@ function postToCard(post,i){
     image:post.image_url||"",credit:post.author_name||""};
 }
 function mergeDbCards(){
-  if(!DB_CARDS.length) return;
-  CARDS=[...DB_CARDS,...CARDS.filter(c=>!String(c.id).startsWith("db-"))];
+  CARDS=[...DB_CARDS];
   renderCards();
 }
 async function loadDbPosts(){
   try{
-    const r=await fetch("api/posts?limit=50",{cache:"no-store"});
-    if(!r.ok) return;
+    const r=await fetch("api/posts?limit=100",{cache:"no-store"});
+    if(!r.ok) throw new Error(r.status);
     const data=await r.json();
-    if(!data||data.ok!==true||!Array.isArray(data.posts)||!data.posts.length) return;
+    if(!data||data.ok!==true||!Array.isArray(data.posts)) throw new Error("bad response");
     DB_CARDS=data.posts.filter(p=>p&&p.id&&p.title).map(postToCard);
     mergeDbCards();
-  }catch(e){ /* API 없음(GitHub Pages 등) — 기존 지면 유지 */ }
+  }catch(e){ CARDS=[]; renderCards(); document.querySelectorAll(".empty-note").forEach(el=>el.textContent="글을 불러오지 못했어요. 잠시 후 새로고침해 주세요."); }
 }
 loadIssue().then(loadDbPosts);
 
