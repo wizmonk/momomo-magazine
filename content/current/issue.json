@@ -476,6 +476,29 @@
         "assets/photos/web/boor/page-7.jpg"
       ],
       "credit": "PHOTO Monk"
+    },
+    {
+      "id": "luyah",
+      "section": "gallery",
+      "title": "LUYAH 미니앨범",
+      "kicker": "MINI ALBUM",
+      "text": "푸른수목원 늦가을, LUYAH 미니앨범 페이지 화보입니다.",
+      "meta": "LUYAH · 2026.11",
+      "image": "assets/photos/web/luyah/page-01.jpg",
+      "images": [
+        "assets/photos/web/luyah/page-01.jpg",
+        "assets/photos/web/luyah/page-02.jpg",
+        "assets/photos/web/luyah/page-03.jpg",
+        "assets/photos/web/luyah/page-04.jpg",
+        "assets/photos/web/luyah/page-05.jpg",
+        "assets/photos/web/luyah/page-06.jpg",
+        "assets/photos/web/luyah/page-07.jpg",
+        "assets/photos/web/luyah/page-08.jpg",
+        "assets/photos/web/luyah/page-09.jpg",
+        "assets/photos/web/luyah/page-10.jpg",
+        "assets/photos/web/luyah/page-11.jpg"
+      ],
+      "credit": "MODEL luyah · PHOTO Monk"
     }
   ],
   "archive": [
