@@ -73,7 +73,7 @@ code{background:#24161c;color:#fff;padding:14px;display:block;border-radius:12px
 <label class="biglabel">연결 주소 (링크)</label><p class="help">눌렀을 때 이동할 주소예요. 없으면 비워두세요. 예: https://www.instagram.com/…</p><input id="f_link" placeholder="https://...">
 <label class="biglabel">버튼 글자</label><p class="help">예: 인스타그램에서 보기</p><input id="f_link_label">
 <label class="biglabel">지금 상태</label>
-<select id="f_state"><option>초안</option><option>검수</option><option>공개</option><option>보관</option></select>
+<select id="f_state"><option>초안</option><option>검수</option><option>공개</option><option>비공개</option><option>보관</option></select>
 <div class="preview" style="margin-top:20px"><span class="badge">미리보기 — 이렇게 보여요</span><div id="preview"></div></div>
 <div class="row"><button class="ghost" onclick="deleteCard()">🗑️ 이 글 삭제</button></div>
 </div></div>
@@ -140,23 +140,23 @@ function curCard(){return (ISSUE.cards||[]).find(c=>c.id===SEL)}
 function states(){return JSON.parse(localStorage.getItem('momomoCardStates')||'{}')}
 function renderAll(){
  $('issueMeta').textContent=(ISSUE.issue_label||'')+' · '+(ISSUE.theme||'');
- const st=states();const counts={};(ISSUE.cards||[]).forEach(c=>{const s=st[c.id]||'공개';counts[s]=(counts[s]||0)+1});
- $('boardSummary').textContent='글 상태: '+['초안','검수','공개','보관'].map(s=>s+' '+(counts[s]||0)+'개').join(' · ');
+ const st=states();const counts={};(ISSUE.cards||[]).forEach(c=>{const s=st[c.id]||c.state||c.status||'공개';counts[s]=(counts[s]||0)+1});
+ $('boardSummary').textContent='글 상태: '+['초안','검수','공개','비공개','보관'].map(s=>s+' '+(counts[s]||0)+'개').join(' · ');
  const secs=['전체',...new Set((ISSUE.cards||[]).map(secOf))];
  $('sectionTabs').innerHTML=secs.map(s=>`<button class="${s===FILTER?'on':''}" onclick="setFilter('${esc(s)}')">${esc(s)}</button>`).join('');
  const list=(ISSUE.cards||[]).filter(c=>FILTER==='전체'||secOf(c)===FILTER);
- $('navList').innerHTML=list.map(c=>`<button class="${c.id===SEL?'on':''}" onclick="selectCard('${esc(c.id)}')"><span class="badge">${esc(secOf(c))}</span> ${esc(c.title||'제목 없음')}</button>`).join('')||'<p class="note">이 종류에는 글이 없어요.</p>';
+ $('navList').innerHTML=list.map(c=>`<button class="${c.id===SEL?'on':''}" onclick="selectCard('${esc(c.id)}')"><span class="badge">${esc(secOf(c))}</span> ${esc(c.title||'제목 없음')}${(st[c.id]||c.state||c.status)==='비공개'?' <span class="badge">비공개</span>':''}</button>`).join('')||'<p class="note">이 종류에는 글이 없어요.</p>';
  renderPreview();
 }
 function setFilter(s){FILTER=s;renderAll()}
-function fillForm(){const c=curCard()||{};$('f_title').value=c.title||'';$('f_section').value=c.section||c.sec||'activity';if(![...$('f_section').options].some(o=>o.value===$('f_section').value))$('f_section').value='activity';$('f_text').value=c.text||'';$('f_link').value=c.link||'';$('f_link_label').value=c.link_label||'';$('f_state').value=states()[c.id]||'공개'}
+function fillForm(){const c=curCard()||{};$('f_title').value=c.title||'';$('f_section').value=c.section||c.sec||'activity';if(![...$('f_section').options].some(o=>o.value===$('f_section').value))$('f_section').value='activity';$('f_text').value=c.text||'';$('f_link').value=c.link||'';$('f_link_label').value=c.link_label||'';$('f_state').value=states()[c.id]||c.state||c.status||'공개'}
 function renderPreview(){const c=curCard();if(!c){$('preview').innerHTML='<p class="note">왼쪽에서 글을 골라주세요.</p>';return}
  $('preview').innerHTML=`${c.image?`<img src="${esc(c.image)}" alt="" onerror="this.remove()">`:''}<p><span class="badge">${esc(secOf(c))}</span></p><h3>${esc(c.title||'')}</h3><p style="white-space:pre-wrap">${esc(c.text||'')}</p>${c.link?`<a class="btn" href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.link_label||'자세히 보기')} →</a>`:''}`}
 function selectCard(id){SEL=id;fillForm();renderAll()}
 const fieldMap={f_title:'title',f_section:'section',f_text:'text',f_link:'link',f_link_label:'link_label'};
 Object.keys(fieldMap).forEach(id=>{document.addEventListener('input',e=>{if(e.target.id!==id)return;const c=curCard();if(!c)return;c[fieldMap[id]]=e.target.value;if(id==='f_section')c.sec=secName(e.target.value);saveDraft();renderAll()})});
 document.addEventListener('change',e=>{
- if(e.target.id==='f_state'){const c=curCard();if(!c)return;const st=states();st[c.id]=e.target.value;localStorage.setItem('momomoCardStates',JSON.stringify(st));renderAll();toast('상태를 바꿨어요')}
+ if(e.target.id==='f_state'){const c=curCard();if(!c)return;const st=states();st[c.id]=e.target.value;c.state=e.target.value;c.status=e.target.value;localStorage.setItem('momomoCardStates',JSON.stringify(st));saveDraft();renderAll();toast(e.target.value==='비공개'?'비공개로 바꿨어요. 공개 화면에 보이지 않아요':'상태를 바꿨어요')}
  if(e.target.id==='f_photo'){const f=e.target.files[0];const c=curCard();if(!f||!c)return;PREV_PHOTO[c.id]=c.image||'';const r=new FileReader();r.onload=()=>{c.image=r.result;saveDraft();renderAll();toast('사진을 바꿨어요')};r.readAsDataURL(f);e.target.value=''}
 });
 function revertPhoto(){const c=curCard();if(!c)return;if(!(c.id in PREV_PHOTO)){toast('되돌릴 이전 사진이 없어요');return}c.image=PREV_PHOTO[c.id];delete PREV_PHOTO[c.id];saveDraft();renderAll();toast('이전 사진으로 돌아갔어요')}

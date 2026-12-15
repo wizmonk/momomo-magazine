@@ -475,12 +475,14 @@ function cardHTML(c){
     <p>${c.text.split("\n")[0].slice(0,86)}…</p>
     <span class="foot"><span>${c.foot}</span><em>${c.state}</em></span>${c.credit?`<span class="card-credit">${c.credit}</span>`:""}${linkHTML(c)}</span></article>`;
 }
+function isHidden(c){return c.state==="비공개"||c.status==="비공개";}
 function renderCards(){
-  order = CARDS.map(c=>c.id);
+  const vis=CARDS.filter(c=>!isHidden(c));
+  order = vis.map(c=>c.id);
   for(const g of ["grid-members","grid-schedule","grid-jobs","grid-activity","grid-gallery","grid-submit"]){
     const el=document.getElementById(g); if(el) el.innerHTML="";
   }
-  for(const c of CARDS){
+  for(const c of vis){
     if(!c.grid) continue;
     const el=document.getElementById(c.grid); if(!el) continue;
     if(c.grid==="grid-gallery"){
@@ -525,12 +527,12 @@ loadIssue();
 
 const overlay=document.getElementById("overlay");
 function openCard(id){
-  current=order.indexOf(id); render();
+  current=order.indexOf(id); if(current<0) return; render();
   overlay.classList.add("open"); document.body.style.overflow="hidden";
 }
 function closeCard(){overlay.classList.remove("open");document.body.style.overflow="";}
 function render(){
-  const c=CARDS[current];
+  const c=CARDS.find(x=>x.id===order[current]); if(!c) return;
   const sp=document.getElementById("sheetPlate"); sp.className="plate "+c.plate; sp.querySelectorAll("img.plate-img").forEach(i=>i.remove()); const src=c.image||c.photo; if(src){const im=document.createElement("img");im.className="plate-img";im.src=src;im.alt="";im.onerror=()=>im.remove();sp.prepend(im);}
   document.getElementById("sheetTag").textContent=c.tag;
   document.getElementById("sheetBig").textContent=c.big;
@@ -542,9 +544,9 @@ function render(){
   const sl=document.getElementById("sheetLink");
   if(c.link){sl.href=c.link;sl.textContent=(c.link_label||"자세히 보기")+" →";sl.style.display="inline-block";}
   else{sl.removeAttribute("href");sl.style.display="none";}
-  document.getElementById("sheetCount").textContent=(current+1)+" / "+CARDS.length;
+  document.getElementById("sheetCount").textContent=(current+1)+" / "+order.length;
   document.getElementById("prevBtn").disabled=current===0;
-  document.getElementById("nextBtn").disabled=current===CARDS.length-1;
+  document.getElementById("nextBtn").disabled=current===order.length-1;
   document.getElementById("sheet").scrollTop=0;
 }
 document.addEventListener("click",e=>{
@@ -561,14 +563,14 @@ async function openArchive(path){
     const data=await r.json();
     if(Array.isArray(data.cards)&&data.cards.length){
       CARDS=data.cards; renderCards();
-      openCard(CARDS[0].id);
+      if(order.length) openCard(order[0]);
     }
   }catch(e){ openCard("issue00"); }
 }
 document.getElementById("closeBtn").onclick=closeCard;
 document.getElementById("listBtn").onclick=closeCard;
 document.getElementById("prevBtn").onclick=()=>{if(current>0){current--;render();}};
-document.getElementById("nextBtn").onclick=()=>{if(current<CARDS.length-1){current++;render();}};
+document.getElementById("nextBtn").onclick=()=>{if(current<order.length-1){current++;render();}};
 overlay.addEventListener("click",e=>{if(e.target===overlay)closeCard();});
 document.addEventListener("keydown",e=>{
   if(!overlay.classList.contains("open"))return;
