@@ -106,6 +106,8 @@ section{padding:clamp(52px,9vw,104px) clamp(20px,5vw,64px)}
 .card-link{display:inline-block;margin-top:14px;background:var(--red);color:#fff;font-weight:800;
   padding:9px 18px;border-radius:999px;font-size:13.5px}
 .card-link:hover{background:#e3324c}
+.card-credit{display:block;margin-top:10px;font-size:12px;color:var(--muted);letter-spacing:.04em}
+.sheet-credit{display:none;margin-top:14px;font-size:13px;color:var(--muted);letter-spacing:.04em}
 .sheet-link{display:none;margin-top:22px;background:var(--red);color:#fff;font-weight:800;
   padding:13px 26px;border-radius:999px;font-size:15px}
 .sheet-link:hover{background:#e3324c}
@@ -343,6 +345,7 @@ footer .logo{font-family:var(--serif);color:#fff;font-size:34px;font-weight:900;
         <p class="kicker" id="sheetKicker"></p>
         <h3 id="sheetTitle"></h3>
         <p class="text" id="sheetText"></p>
+        <p class="sheet-credit" id="sheetCredit"></p>
         <a class="sheet-link" id="sheetLink" target="_blank" rel="noopener">자세히 보기 →</a>
         <div class="meta"><span id="sheetMeta"></span><span id="sheetCount"></span></div>
       </div>
@@ -404,7 +407,7 @@ const FALLBACK_CARDS = [
  {id:"act1",sec:"회원활동",grid:"grid-activity",plate:"p-red",tag:"SHOOTING",big:"촬영 감사합니다",
   title:"팝콘의 촬영 후기 — 유석·몽크와 함께",foot:"12/13",state:"후기",
   text:"021/팝콘/경기/여가 049/유석/성남/남, 029/몽크/부천/남/포토와 촬영을 마치고 감사 인사를 남겼습니다.\n\n촬영 후 후기를 나누는 문화가 자리 잡으면서, 다음 촬영 약속으로 자연스럽게 이어지고 있습니다.",
-  meta:"021/팝콘/경기/여"},
+  meta:"021/팝콘/경기/여",image:"assets/photos/web/popcorn.jpg",link:"https://www.instagram.com/p/Dg6UQt8ks7w/",link_label:"인스타그램에서 보기",credit:"M @__bbor_ · P @monk.photo"},
  {id:"act2",sec:"회원활동",grid:"grid-activity",plate:"p-slate",tag:"SPOT",big:"용산공원",
   title:"크리스마스 촬영 스팟 — 용산공원",foot:"010/브루 추천",state:"스팟",
   text:"010/브루/일산/남/포토가 크리스마스로 꾸며진 용산공원을 촬영 스팟으로 추천했습니다.\n\n연말 분위기의 야외 촬영지로, 해 진 뒤 조명과 함께 담으면 계절감이 살아납니다. 방문 전 운영 시간과 촬영 규정을 확인해 주세요.",
@@ -457,7 +460,7 @@ let current = 0;
 let ISSUE = null;
 
 function plateInner(c){
-  const img = c.photo ? `<img class="plate-img" src="${c.photo}" alt="" onerror="this.remove()">` : "";
+  const src=c.image||c.photo; const img = src ? `<img class="plate-img" src="${src}" alt="${c.credit||c.title||""}" onerror="this.remove()">` : "";
   return `${img}<span><span class="tag">${c.tag}</span><span class="big">${c.big}</span></span>`;
 }
 function linkHTML(c){
@@ -468,7 +471,7 @@ function cardHTML(c){
     <span class="plate ${c.plate}">${plateInner(c)}</span>
     <span class="body" style="display:block"><h3>${c.title}</h3>
     <p>${c.text.split("\n")[0].slice(0,86)}…</p>
-    <span class="foot"><span>${c.foot}</span><em>${c.state}</em></span>${linkHTML(c)}</span></article>`;
+    <span class="foot"><span>${c.foot}</span><em>${c.state}</em></span>${c.credit?`<span class="card-credit">${c.credit}</span>`:""}${linkHTML(c)}</span></article>`;
 }
 function renderCards(){
   order = CARDS.map(c=>c.id);
@@ -529,13 +532,14 @@ function openCard(id){
 function closeCard(){overlay.classList.remove("open");document.body.style.overflow="";}
 function render(){
   const c=CARDS[current];
-  const sp=document.getElementById("sheetPlate"); sp.className="plate "+c.plate; sp.querySelectorAll("img.plate-img").forEach(i=>i.remove()); if(c.photo){const im=document.createElement("img");im.className="plate-img";im.src=c.photo;im.alt="";im.onerror=()=>im.remove();sp.prepend(im);}
+  const sp=document.getElementById("sheetPlate"); sp.className="plate "+c.plate; sp.querySelectorAll("img.plate-img").forEach(i=>i.remove()); const src=c.image||c.photo; if(src){const im=document.createElement("img");im.className="plate-img";im.src=src;im.alt="";im.onerror=()=>im.remove();sp.prepend(im);}
   document.getElementById("sheetTag").textContent=c.tag;
   document.getElementById("sheetBig").textContent=c.big;
   document.getElementById("sheetKicker").textContent=c.sec+" · "+c.state;
   document.getElementById("sheetTitle").textContent=c.title;
   document.getElementById("sheetText").textContent=c.text;
   document.getElementById("sheetMeta").textContent=c.meta+" · "+c.foot;
+  const sc=document.getElementById("sheetCredit"); if(sc){sc.textContent=c.credit||"";sc.style.display=c.credit?"block":"none";}
   const sl=document.getElementById("sheetLink");
   if(c.link){sl.href=c.link;sl.textContent=(c.link_label||"자세히 보기")+" →";sl.style.display="inline-block";}
   else{sl.removeAttribute("href");sl.style.display="none";}
