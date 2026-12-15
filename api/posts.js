@@ -2,13 +2,13 @@
 //
 // Supabase REST(PostgREST) 연동.
 // - GET : status='public' 글만 최신순으로 반환한다.
-// - POST: 관리자 토큰(ADMIN_TOKEN)을 확인한 뒤에만 글을 저장한다.
+// - POST/PATCH/DELETE: 관리자 열쇠(DB admin_keys 해시, 등록 전에는 ADMIN_TOKEN 환경변수 폴백)를 확인한 뒤에만 저장한다.
 //         기본 상태는 'draft'이며, 공개하려면 status='public'으로 명시한다.
 //
 // 필요한 Vercel 환경변수 (값은 코드/저장소에 절대 넣지 않는다):
 // - SUPABASE_URL               예: https://<project-ref>.supabase.co
 // - SUPABASE_SERVICE_ROLE_KEY  서버 전용 비밀키. 브라우저에 노출 금지.
-// - ADMIN_TOKEN                POST 인증용 긴 무작위 문자열.
+// - ADMIN_TOKEN                DB 열쇠 등록 전 초기 인증용 폴백. 등록 후에는 DB 열쇠만 통한다.
 //
 // 환경변수가 없으면 기존 안내 응답을 돌려준다(GET 200 빈 목록, POST 503).
 // 테이블/RLS는 supabase/schema.sql 참고.
@@ -69,7 +69,7 @@ function notConfigured(res, status) {
     message:
       '아직 DB 포스팅이 활성화되지 않았습니다. Supabase 프로젝트를 만들고 ' +
       'supabase/schema.sql을 실행한 뒤, Vercel 환경변수에 SUPABASE_URL, ' +
-      'SUPABASE_SERVICE_ROLE_KEY, ADMIN_TOKEN을 등록하면 포스팅이 활성화됩니다. ' +
+      'SUPABASE_SERVICE_ROLE_KEY를 등록하고 관리자 열쇠를 DB에 등록하면 포스팅이 활성화됩니다. ' +
       '그 전까지 콘텐츠는 기존처럼 content/current/issue.json으로 발행합니다.',
   });
 }
@@ -232,7 +232,7 @@ async function handleGet(req, res, config) {
   let adminAll = false;
   if (String(query.admin || '') === '1') {
     const auth = await verifyAdmin(req, config);
-    if (!auth.ok) return sendJson(res, 401, { ok: false, error: 'unauthorized', message: '관리자 토큰이 올바르지 않습니다.' });
+    if (!auth.ok) return sendJson(res, 401, { ok: false, error: 'unauthorized', message: '관리자 열쇠가 올바르지 않습니다.' });
     adminAll = true;
   }
   if (!adminAll) params.set('status', 'eq.public');
@@ -294,7 +294,7 @@ async function handlePost(req, res, config, patchId) {
     });
   }
   if (!auth.ok) {
-    return sendJson(res, 401, { ok: false, error: 'unauthorized', message: '관리자 토큰이 올바르지 않습니다.' });
+    return sendJson(res, 401, { ok: false, error: 'unauthorized', message: '관리자 열쇠가 올바르지 않습니다.' });
   }
   const body = parseBody(req);
   if (body === null) {
@@ -463,7 +463,7 @@ async function handlePost(req, res, config, patchId) {
 
 async function handleDelete(req, res, config, id) {
   const auth = await verifyAdmin(req, config);
-  if (!auth.ok) return sendJson(res, 401, { ok: false, error: 'unauthorized', message: '관리자 토큰이 올바르지 않습니다.' });
+  if (!auth.ok) return sendJson(res, 401, { ok: false, error: 'unauthorized', message: '관리자 열쇠가 올바르지 않습니다.' });
   try {
     const result = await supabaseRequest(config, 'posts?id=eq.' + encodeURIComponent(id), {
       method: 'DELETE', headers: supabaseHeaders(config.key, { Prefer: 'return=representation' }),
