@@ -102,6 +102,13 @@ section{padding:clamp(52px,9vw,104px) clamp(20px,5vw,64px)}
 .card .foot{display:flex;justify-content:space-between;margin-top:14px;font-size:12px;
   letter-spacing:.1em;color:var(--muted);font-weight:700}
 .card .foot em{font-style:normal;color:var(--red)}
+.card{cursor:pointer}
+.card-link{display:inline-block;margin-top:14px;background:var(--red);color:#fff;font-weight:800;
+  padding:9px 18px;border-radius:999px;font-size:13.5px}
+.card-link:hover{background:#e3324c}
+.sheet-link{display:none;margin-top:22px;background:var(--red);color:#fff;font-weight:800;
+  padding:13px 26px;border-radius:999px;font-size:15px}
+.sheet-link:hover{background:#e3324c}
 .closed{opacity:.62}.closed .foot em{color:var(--muted)}
 
 /* 일정 스프레드 */
@@ -289,6 +296,7 @@ footer .logo{font-family:var(--serif);color:#fff;font-size:34px;font-weight:900;
     섹션 선택, 카톡 대화명, 사진 게재 동의 체크까지 한 번에 접수됩니다.</p>
   <a class="cta-btn" href="https://github.com/wizmonk/momomo-magazine/issues/new?template=submission.yml"
      target="_blank" rel="noopener">투고 양식 열기 →</a>
+  <div class="grid" id="grid-submit"></div>
   <div class="steps">
     <div><b>1</b><h3>양식 작성</h3><p>섹션과 대화명, 내용을 적고 사진이 있으면 첨부합니다.</p></div>
     <div><b>2</b><h3>검수</h3><p>접수 → 검수중 → 승인/반려 라벨로 진행 상황이 표시됩니다.</p></div>
@@ -335,6 +343,7 @@ footer .logo{font-family:var(--serif);color:#fff;font-size:34px;font-weight:900;
         <p class="kicker" id="sheetKicker"></p>
         <h3 id="sheetTitle"></h3>
         <p class="text" id="sheetText"></p>
+        <a class="sheet-link" id="sheetLink" target="_blank" rel="noopener">자세히 보기 →</a>
         <div class="meta"><span id="sheetMeta"></span><span id="sheetCount"></span></div>
       </div>
       <div class="sheet-nav">
@@ -403,7 +412,7 @@ const FALLBACK_CARDS = [
  {id:"album",sec:"회원활동",grid:"grid-activity",plate:"p-gold",tag:"ALBUM",big:"미니앨범",
   title:"미니앨범으로 남기는 촬영의 하루",foot:"029/몽크 공유",state:"자료",
   text:"029/몽크/부천/남/포토가 컴카드·프로필 촬영 가이드 PDF와, 촬영 결과물을 엮은 미니앨범(BOOR, LUYAH)을 공유했습니다. 회원들의 호응이 이어졌고, 웹에서 미니앨범을 만드는 도구도 소개됐습니다.\n\n촬영 결과물을 한 권으로 남기는 방식은 모델 선물용으로도 인기가 높습니다.",
-  meta:"029/몽크/부천/남/포토"},
+  meta:"029/몽크/부천/남/포토",link:"https://wizmonk.github.io/portfolio-minialbum/",link_label:"미니앨범 보기"},
  {id:"act4",sec:"회원활동",grid:"grid-activity",plate:"p-cream",tag:"GUIDE",big:"컴카드 가이드",
   title:"컴카드와 프로필 촬영, 참고 자료 공유",foot:"가이드 PDF",state:"자료",
   text:"컴카드와 프로필 촬영 시 참고할 정보를 정리한 가이드가 공유됐습니다. 처음 모델 활동을 시작하는 회원에게 특히 유용한 자료입니다.\n\n자료는 대화에서 확인할 수 있으며, 매거진 자료실 섹션으로 옮기는 것을 검토 중입니다.",
@@ -435,7 +444,11 @@ const FALLBACK_CARDS = [
  {id:"issue00",sec:"이전 호",grid:null,plate:"p-ink",tag:"ISSUE 00 · 고정판",big:"창간 준비호",
   title:"창간 준비호 — 고정판 (수정 불가)",foot:"아카이브",state:"고정판",
   text:"기획서와 화면설계서, 타블로이드·신문·패션매거진 시안을 거쳐 지금의 지면이 되기까지의 기록입니다.\n\n다음 호가 발행되는 시점에 이전 판은 기사·사진·배경·테마까지 고정 스냅샷으로 보관되며, 고정판은 수정할 수 없습니다. 정정이 필요하면 표기로 남깁니다.\n\n호가 바뀔 때마다 배경이미지와 예시 콘텐츠는 매번 새로 교체되고, 이전 호는 당시 모습 그대로 남습니다.",
-  meta:"content/issues/00/ 보관"},
+  meta:"content/issues/00/ 보관",link:"content/issues/00/issue.json",link_label:"고정판 데이터 보기"},
+ {id:"submit",sec:"투고란",grid:"grid-submit",plate:"p-red",tag:"SUBMIT",big:"투고하기",
+  title:"기사·사진·자기소개 투고",foot:"GitHub Issues 양식",state:"접수 중",
+  text:"기사, 사진, 자기소개, 구인·구직 소식을 보내 주세요. 검수를 거쳐 다음 호에 실립니다.\n\n섹션 선택, 카톡 대화명, 사진 게재 동의 체크까지 한 번에 접수됩니다.",
+  meta:"투고 접수",link:"https://github.com/wizmonk/momomo-magazine/issues/new?template=submission.yml",link_label:"투고 양식 열기"},
 ];
 
 let CARDS = FALLBACK_CARDS;
@@ -447,16 +460,19 @@ function plateInner(c){
   const img = c.photo ? `<img class="plate-img" src="${c.photo}" alt="" onerror="this.remove()">` : "";
   return `${img}<span><span class="tag">${c.tag}</span><span class="big">${c.big}</span></span>`;
 }
+function linkHTML(c){
+  return c.link ? `<a class="card-link" href="${c.link}" target="_blank" rel="noopener">${c.link_label||"자세히 보기"} →</a>` : "";
+}
 function cardHTML(c){
-  return `<button class="card${c.closed?' closed':''}" data-card="${c.id}">
+  return `<article class="card${c.closed?' closed':''}" data-card="${c.id}" tabindex="0" role="button" aria-label="${c.title}">
     <span class="plate ${c.plate}">${plateInner(c)}</span>
     <span class="body" style="display:block"><h3>${c.title}</h3>
     <p>${c.text.split("\n")[0].slice(0,86)}…</p>
-    <span class="foot"><span>${c.foot}</span><em>${c.state}</em></span></span></button>`;
+    <span class="foot"><span>${c.foot}</span><em>${c.state}</em></span>${linkHTML(c)}</span></article>`;
 }
 function renderCards(){
   order = CARDS.map(c=>c.id);
-  for(const g of ["grid-members","grid-schedule","grid-jobs","grid-activity","grid-gallery"]){
+  for(const g of ["grid-members","grid-schedule","grid-jobs","grid-activity","grid-gallery","grid-submit"]){
     const el=document.getElementById(g); if(el) el.innerHTML="";
   }
   for(const c of CARDS){
@@ -489,11 +505,11 @@ function applyIssue(data){
 }
 function renderArchive(list){
   const host=document.getElementById("archive-list"); if(!host||!list.length) return;
-  const fb=document.getElementById("archive-fallback"); if(fb) fb.style.display="none"; host.innerHTML=list.map(a=>`<button class="archive-card" data-archive="${a.path}">
+  const fb=document.getElementById("archive-fallback"); if(fb) fb.style.display="none"; host.innerHTML=list.map(a=>`<article class="archive-card" data-archive="${a.path}" tabindex="0" role="button">
     <span class="mini"><span class="badge">고정판</span><b>MOMOMO</b><span>${a.issue_label||("ISSUE "+a.issue)}</span></span>
     <span class="info"><h3>${a.title||""} — 고정판</h3>
     <p>${a.theme||""} · 수정 불가 스냅샷입니다. 눌러서 그 호의 내용을 봅니다.</p>
-    <p class="byline" style="margin-top:14px">고정판 열람 →</p></span></button>`).join("");
+    <p class="byline" style="margin-top:14px">고정판 열람 →</p><a class="card-link" href="${a.path}" target="_blank" rel="noopener">자세히 보기 →</a></span></article>`).join("");
 }
 async function loadIssue(){
   renderCards();
@@ -520,12 +536,16 @@ function render(){
   document.getElementById("sheetTitle").textContent=c.title;
   document.getElementById("sheetText").textContent=c.text;
   document.getElementById("sheetMeta").textContent=c.meta+" · "+c.foot;
+  const sl=document.getElementById("sheetLink");
+  if(c.link){sl.href=c.link;sl.textContent=(c.link_label||"자세히 보기")+" →";sl.style.display="inline-block";}
+  else{sl.removeAttribute("href");sl.style.display="none";}
   document.getElementById("sheetCount").textContent=(current+1)+" / "+CARDS.length;
   document.getElementById("prevBtn").disabled=current===0;
   document.getElementById("nextBtn").disabled=current===CARDS.length-1;
   document.getElementById("sheet").scrollTop=0;
 }
 document.addEventListener("click",e=>{
+  if(e.target.closest("a.card-link,a.sheet-link")) return;
   const a=e.target.closest("[data-archive]");
   if(a){ openArchive(a.dataset.archive); return; }
   const t=e.target.closest("[data-card]");
