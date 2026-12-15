@@ -28,6 +28,10 @@ create table if not exists public.posts (
   pdf_url     text check (pdf_url is null or char_length(pdf_url) <= 2048),
   images      jsonb not null default '[]'::jsonb
               check (jsonb_typeof(images) = 'array' and jsonb_array_length(images) <= 10),
+  start_date  date,
+  end_date    date,
+  start_time  time,
+  end_time    time,
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
@@ -48,10 +52,30 @@ begin
   end if;
 end $$;
 
+-- 구인·일정 기간 (supabase/period.sql)
+alter table public.posts add column if not exists start_date date;
+alter table public.posts add column if not exists end_date   date;
+alter table public.posts add column if not exists start_time time;
+alter table public.posts add column if not exists end_time   time;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'posts_period_order') then
+    alter table public.posts add constraint posts_period_order check (
+      (start_date is null or end_date is null or end_date >= start_date)
+      and (start_date is null or end_date is null or start_date <> end_date
+           or start_time is null or end_time is null or end_time >= start_time)
+    );
+  end if;
+end $$;
+
 -- 공개 목록 조회(최신순)와 섹션별 조회용 인덱스
 create index if not exists posts_public_created_idx
   on public.posts (created_at desc)
   where status = 'public';
+
+create index if not exists posts_public_end_date_idx
+  on public.posts (end_date)
+  where status = 'public' and end_date is not null;
 
 create index if not exists posts_section_status_created_idx
   on public.posts (section, status, created_at desc);
