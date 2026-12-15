@@ -40,6 +40,10 @@ code{background:#24161c;color:#fff;padding:14px;display:block;border-radius:12px
 .toolbar select{padding:12px}
 .readonly-note{display:none;background:#fff0f3;border:2px solid #f0d5dc;border-radius:14px;padding:14px;font-weight:700;margin:12px 0}
 body.role-review .readonly-note{display:block}
+.statusbox{background:#fff0f3;border:2px solid #f0d5dc;border-radius:14px;padding:14px;margin:12px 0;font-weight:700}
+.toggle{display:flex;gap:12px;align-items:flex-start;padding:14px;border:2px solid #f0d5dc;border-radius:14px;margin:12px 0;font-weight:700}
+.toggle input{width:26px;height:26px;flex:0 0 auto}.toggle select{margin-top:10px}
+.stepbox{border:2px solid #f0d5dc;border-radius:14px;padding:14px;margin:12px 0}.stepbox h3{margin:0 0 8px}
 </style></head><body>
 <div id="loginView">
 <section class="card" id="login"><h1>MOMOMO</h1><h2>🔐 관리 도구 로그인</h2>
@@ -96,6 +100,8 @@ body.role-review .readonly-note{display:block}
 <p class="help">바꾼 내용은 이 브라우저에 자동으로 임시 저장돼요. <b>수정 저장하기</b>를 누르면, 아래 발행 준비에 GitHub 열쇠가 등록돼 있을 때 공개 매거진에도 반영돼요. 열쇠가 없으면 이 브라우저에만 저장돼요.</p>
 <div class="row"><button id="btnSave" onclick="saveChanges()">💾 수정 저장하기</button><button class="ghost" id="btnReset" onclick="resetIssue()">처음으로 되돌리기</button></div>
 <p class="note" id="editState">저장 상태: 저장됨</p>
+<div class="statusbox" id="publishStatus">공개 반영 상태 확인 중…</div>
+<div class="row hidden" id="retryRow"><button class="ghost" onclick="retryPublish()">🔁 공개 반영 다시 시도</button></div>
 </div></div>
 
 <div class="acc" id="acc-photo">
@@ -115,10 +121,29 @@ body.role-review .readonly-note{display:block}
 <div class="row">
 <a class="btn" href="https://github.com/wizmonk/momomo-magazine/issues" target="_blank" rel="noopener">투고 받은 글 보기</a>
 <a class="btn ghost" href="index.html">공개 매거진 보기</a></div>
-<details><summary style="font-weight:800;cursor:pointer">공개 반영 열쇠 등록 (총괄관리자만, 한 번만)</summary>
-<p class="help">GitHub에서 이 저장소(momomo-magazine)만, Contents 읽기·쓰기만 허용한 열쇠(fine-grained token)를 만들어 붙여넣으세요. 열쇠는 이 브라우저에만 저장되고 공개 화면 코드에는 들어가지 않아요. 등록하면 “수정 저장하기”가 공개 매거진까지 반영합니다. 공용 컴퓨터에서는 등록하지 마세요.</p>
-<div class="row"><input id="ghToken" type="password" placeholder="github_pat_…" autocomplete="off" style="flex:1;min-width:220px"><button class="ghost" onclick="saveToken()">열쇠 등록</button><button class="ghost" onclick="clearToken()">열쇠 지우기</button></div>
-<p class="note" id="tokenState"></p></details>
+<details open><summary style="font-weight:800;cursor:pointer">🔑 공개 반영 자동화 (총괄관리자만, 한 번만 등록)</summary>
+<p class="help">열쇠를 한 번 등록하면 “수정 저장하기”를 누를 때 공개 매거진까지 자동으로 반영돼요. 열쇠는 <b>이 브라우저에만</b> 저장되고 공개 화면 코드에는 들어가지 않아요. 공용 컴퓨터에서는 등록하지 마세요.</p>
+<div class="statusbox" id="tokenStatus">열쇠 상태 확인 중…</div>
+<div class="stepbox"><h3>1단계 · GitHub에서 열쇠 만들기</h3>
+<p class="help">아래 버튼을 누르면 GitHub 열쇠 만들기 페이지가 새 창으로 열려요. 저장소는 <b>momomo-magazine</b>만 고르고, 권한(Permissions)에서 <b>Contents</b>를 <b>Read and write</b>로 설정한 뒤 만들어 주세요.</p>
+<a class="btn" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">1. GitHub 열쇠 만들기 페이지 열기</a></div>
+<div class="stepbox"><h3>2단계 · 만든 열쇠 붙여넣기</h3>
+<p class="help">GitHub에서 복사한 열쇠를 아래 칸에 붙여넣으세요. 다른 사람에게 보내지 마세요.</p>
+<input id="ghToken" type="password" placeholder="github_pat_…" autocomplete="off"></div>
+<div class="stepbox"><h3>3단계 · 연결 테스트</h3>
+<p class="help">붙여넣은 열쇠로 저장소에 연결되는지 먼저 확인해요. 아직 저장되지는 않아요.</p>
+<div class="row"><button class="ghost" id="btnTestToken" onclick="testToken()">3. 연결 테스트</button></div>
+<p class="note" id="tokenTestState"></p></div>
+<div class="stepbox"><h3>4단계 · 이 브라우저에 저장</h3>
+<p class="help">테스트가 되면 저장하세요. 다음부터는 다시 붙여넣지 않아도 돼요.</p>
+<div class="row"><button onclick="saveToken()">4. 열쇠 저장</button><button class="ghost" onclick="clearToken()">열쇠 지우기</button></div>
+<p class="note" id="tokenState"></p></div>
+<label class="toggle"><input type="checkbox" id="autoPublish" onchange="setAutoPublish()">
+<span>자동 공개 반영 켜기
+<small class="help" style="display:block">글을 고치면 아래 시간 뒤에 자동으로 공개 매거진에 반영해요. 열쇠가 등록돼 있을 때만 동작해요. 계속 고치는 중이면 시간을 다시 세요.</small>
+<select id="autoDelay" onchange="setAutoPublish()"><option value="30">30초 뒤</option><option value="60">1분 뒤</option><option value="180">3분 뒤</option><option value="300">5분 뒤</option></select></span></label>
+<p class="note" id="autoPublishState"></p>
+</details>
 <details><summary style="font-weight:800;cursor:pointer">담당자용 명령 (개발 담당만 보세요)</summary>
 <p class="help">카톡 반영</p><code id="cmd1">python3 tools/update_from_kakao.py --input KakaoTalk_YYYYMMDD.txt --dry-run
 python3 tools/update_from_kakao.py --input KakaoTalk_YYYYMMDD.txt</code>
@@ -134,7 +159,7 @@ python3 tools/publish_issue.py</code>
 <div class="body">
 <p><b>글을 바꾸려면</b><br>“글과 사진 바꾸기”를 열고, 종류를 고른 뒤 바꿀 글을 눌러주세요. 칸을 고치면 자동으로 저장돼요.</p>
 <p><b>사진을 바꾸려면</b><br>“사진 파일 고르기”를 눌러 휴대폰·컴퓨터에서 사진을 선택하세요. 잘못 골랐으면 “이전 사진으로 되돌리기”를 누르면 돼요.</p>
-<p><b>수정을 저장하려면</b><br>다 바꾼 뒤 “수정 저장하기”를 눌러주세요. 발행 준비에 공개 반영 열쇠가 등록돼 있으면 공개 매거진까지 반영되고, 없으면 이 브라우저에만 저장돼요. 대표 사진 슬롯 교체는 아직 공개 반영 대상이 아니에요.</p>
+<p><b>수정을 저장하려면</b><br>다 바꾼 뒤 “수정 저장하기”를 눌러주세요. 발행 준비에 공개 반영 열쇠가 등록돼 있으면 공개 매거진까지 자동으로 반영되고, 없으면 이 브라우저에만 저장돼요. 자동 공개 반영을 켜면 고친 뒤 일정 시간 뒤에 저절로 반영돼요. 대표 사진 슬롯 교체는 아직 공개 반영 대상이 아니에요.</p>
 <details><summary style="font-weight:800;cursor:pointer">담당자용: 저장 파일 내려받기</summary><p class="help">공개 화면 반영이 필요할 때 담당자가 쓰는 기능이에요.</p><button class="ghost" onclick="downloadIssue()">issue.json 내려받기</button></details>
 <p><b>실수했어요</b><br>“처음으로 되돌리기”를 누르면 처음 상태로 돌아가요. 사진은 각각 되돌릴 수 있어요.</p>
 <p class="note">이 로그인은 화면 잠금 수준이에요. 실제 권한은 GitHub 저장소 권한으로 관리합니다. 관리 메뉴는 공개 매거진에 보이지 않아요.</p>
@@ -166,13 +191,90 @@ let ISSUE=null,ORIGINAL=null,SEL=null,FILTER='전체',PREV_PHOTO={};
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const secName=s=>({activity:'회원활동',gallery:'갤러리'}[s]||s||'기타');
 const secOf=c=>secName(c.section||c.sec||'기타');
-function saveDraft(){try{localStorage.setItem('momomoIssueDraft',JSON.stringify(ISSUE))}catch(e){toast('사진이 커서 저장이 어려워요. 작은 사진으로 다시 올려주세요.')} $('editState').textContent='저장 상태: 수정 중 · 자동 임시 저장 '+new Date().toLocaleTimeString('ko-KR')+' (아직 수정 저장 전)'}
+function saveDraft(){try{localStorage.setItem('momomoIssueDraft',JSON.stringify(ISSUE))}catch(e){toast('사진이 커서 저장이 어려워요. 작은 사진으로 다시 올려주세요.')} $('editState').textContent='저장 상태: 수정 중 · 자동 임시 저장 '+new Date().toLocaleTimeString('ko-KR')+' (아직 수정 저장 전)';scheduleAutoPublish()}
 function b64utf8(str){const bytes=new TextEncoder().encode(str);let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin)}
-function tokenState(){const el=$('tokenState');if(el)el.textContent=localStorage.getItem('momomoGhToken')?'공개 반영 열쇠가 이 브라우저에 등록돼 있어요.':'아직 열쇠가 없어요. 지금 저장하면 이 브라우저에만 남아요.'}
-function saveToken(){const v=$('ghToken').value.trim();if(!v){toast('열쇠를 붙여넣어 주세요');return}localStorage.setItem('momomoGhToken',v);$('ghToken').value='';tokenState();toast('열쇠를 이 브라우저에 등록했어요')}
-function clearToken(){localStorage.removeItem('momomoGhToken');tokenState();toast('열쇠를 지웠어요')}
+let autoTimer=null,publishing=false;
+function fmtTime(v){if(!v)return '아직 없음';const d=new Date(v);return isNaN(d)?v:d.toLocaleString('ko-KR')}
+function updatePublishStatus(extra){
+ const has=!!localStorage.getItem('momomoGhToken');
+ const last=localStorage.getItem('momomoLastPublishAt');
+ const auto=localStorage.getItem('momomoAutoPublish')==='1';
+ const delay=localStorage.getItem('momomoAutoDelay')||'60';
+ const txt='🔑 열쇠: '+(has?'등록됨':'미등록')+' · 마지막 공개 반영: '+fmtTime(last)+' · 자동 공개 반영: '+(auto?('켜짐 ('+(+delay>=60?(delay/60)+'분':delay+'초')+' 뒤)'):'꺼짐')+(extra?' · '+extra:'');
+ const a=$('publishStatus');if(a)a.textContent=txt;
+ const b=$('tokenStatus');if(b)b.textContent=txt;
+ const c=$('tokenState');if(c)c.textContent=has?'공개 반영 열쇠가 이 브라우저에 등록돼 있어요.':'아직 열쇠가 없어요. 지금 저장하면 이 브라우저에만 남아요.';
+ const d=$('autoPublishState');if(d)d.textContent=auto?(has?'자동 공개 반영이 켜져 있어요. 글을 고치면 정한 시간 뒤에 반영해요.':'자동 공개 반영은 켜졌지만 열쇠가 없어 아직 동작하지 않아요. 위 1~4단계를 먼저 해주세요.'):'자동 공개 반영이 꺼져 있어요. “수정 저장하기”를 눌렀을 때만 반영해요.';
+}
+function tokenState(){updatePublishStatus()}
+async function testToken(){
+ const input=$('ghToken').value.trim();
+ const token=input||localStorage.getItem('momomoGhToken')||'';
+ const out=$('tokenTestState');
+ if(!token){out.textContent='먼저 2단계 칸에 열쇠를 붙여넣어 주세요.';toast('열쇠를 붙여넣어 주세요');return}
+ out.textContent='연결 확인 중…';
+ try{
+  const r=await fetch('https://api.github.com/repos/wizmonk/momomo-magazine',{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}});
+  if(!r.ok)throw new Error('연결 실패 '+r.status);
+  const repo=await r.json();
+  const canPush=repo.permissions&&(repo.permissions.push||repo.permissions.admin);
+  out.textContent=canPush?'✅ 연결됐어요. 이 열쇠로 공개 반영할 수 있어요. 이제 4단계 저장을 눌러주세요.':'⚠️ 연결은 됐지만 쓰기 권한이 없어 보여요. Contents를 Read and write로 다시 만들어 주세요.';
+  toast(canPush?'연결 테스트 성공':'쓰기 권한을 확인해 주세요');
+ }catch(e){out.textContent='❌ 연결하지 못했어요 ('+e.message+'). 열쇠를 다시 복사했는지, 저장소가 momomo-magazine인지 확인해 주세요.';toast('연결 테스트 실패')}
+}
+function saveToken(){const v=$('ghToken').value.trim();if(!v){toast('열쇠를 붙여넣어 주세요');return}localStorage.setItem('momomoGhToken',v);$('ghToken').value='';updatePublishStatus();toast('열쇠를 이 브라우저에 저장했어요');scheduleAutoPublish()}
+function clearToken(){localStorage.removeItem('momomoGhToken');if(autoTimer){clearTimeout(autoTimer);autoTimer=null}updatePublishStatus();toast('열쇠를 지웠어요')}
+function setAutoPublish(){
+ const on=$('autoPublish').checked,delay=$('autoDelay').value;
+ localStorage.setItem('momomoAutoPublish',on?'1':'0');localStorage.setItem('momomoAutoDelay',delay);
+ updatePublishStatus();toast(on?'자동 공개 반영을 켰어요':'자동 공개 반영을 껐어요');
+ if(on)scheduleAutoPublish();else if(autoTimer){clearTimeout(autoTimer);autoTimer=null}
+}
+function initAutoPublish(){
+ const on=localStorage.getItem('momomoAutoPublish')==='1';
+ const delay=localStorage.getItem('momomoAutoDelay')||'60';
+ if($('autoPublish'))$('autoPublish').checked=on;
+ if($('autoDelay'))$('autoDelay').value=['30','60','180','300'].includes(delay)?delay:'60';
+ updatePublishStatus();
+}
+function scheduleAutoPublish(){
+ if(autoTimer){clearTimeout(autoTimer);autoTimer=null}
+ if(localStorage.getItem('momomoAutoPublish')!=='1')return;
+ if(!localStorage.getItem('momomoGhToken')||isReview()||!ISSUE)return;
+ const delay=+(localStorage.getItem('momomoAutoDelay')||60);
+ updatePublishStatus('자동 반영 예약됨');
+ autoTimer=setTimeout(()=>{autoTimer=null;publishNow(true)},delay*1000);
+}
 async function publishIssue(token){const api='https://api.github.com/repos/wizmonk/momomo-magazine/contents/content/current/issue.json';const head={Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};const cur=await fetch(api+'?ref=main',{headers:head});if(!cur.ok)throw new Error('현재 파일 확인 실패 '+cur.status);const sha=(await cur.json()).sha;const res=await fetch(api,{method:'PUT',headers:{...head,'Content-Type':'application/json'},body:JSON.stringify({message:'관리도구 수정 저장',content:b64utf8(JSON.stringify(ISSUE,null,2)),sha,branch:'main'})});if(!res.ok)throw new Error('공개 반영 실패 '+res.status)}
-async function saveChanges(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}try{localStorage.setItem('momomoIssueDraft',JSON.stringify(ISSUE));localStorage.setItem('momomoIssueSavedAt',new Date().toISOString())}catch(e){toast('사진이 커서 저장이 어려워요. 작은 사진으로 다시 올려주세요.');return}const t=new Date().toLocaleTimeString('ko-KR');const token=localStorage.getItem('momomoGhToken');if(!token){$('editState').textContent='저장 상태: 이 브라우저에만 저장됨 · '+t+' (공개 매거진에는 아직 반영 안 됨)';toast('이 브라우저에만 저장됐어요. 공개 반영은 발행 준비에서 열쇠를 등록해 주세요');return}$('editState').textContent='저장 상태: 공개 반영 중…';try{await publishIssue(token);$('editState').textContent='저장 상태: 공개 반영됨 · '+t;toast('수정이 공개 매거진에 반영됐어요 · '+t)}catch(e){$('editState').textContent='저장 상태: 이 브라우저에만 저장됨 · '+t+' (공개 반영 실패: '+e.message+')';toast('공개 반영에 실패했어요. 열쇠 권한을 확인해 주세요')}}
+async function publishNow(auto){
+ if(publishing)return false;
+ const token=localStorage.getItem('momomoGhToken');
+ const t=new Date().toLocaleTimeString('ko-KR');
+ if(!token){$('editState').textContent='저장 상태: 이 브라우저에만 저장됨 · '+t+' (공개 매거진에는 아직 반영 안 됨)';$('retryRow').classList.add('hidden');updatePublishStatus();if(!auto)toast('이 브라우저에만 저장됐어요. 공개 반영은 발행 준비에서 열쇠를 등록해 주세요');return false}
+ publishing=true;$('btnSave').disabled=true;
+ $('editState').textContent='저장 상태: 공개 반영 중…';updatePublishStatus('반영 중');
+ try{
+  await publishIssue(token);
+  const now=new Date().toISOString();localStorage.setItem('momomoLastPublishAt',now);
+  $('editState').textContent='저장 상태: 공개 반영됨 · '+new Date(now).toLocaleTimeString('ko-KR');
+  $('retryRow').classList.add('hidden');updatePublishStatus();
+  toast((auto?'자동으로 ':'')+'수정이 공개 매거진에 반영됐어요');
+  return true;
+ }catch(e){
+  $('editState').textContent='저장 상태: 이 브라우저에만 저장됨 · '+t+' (공개 반영 실패: '+e.message+')';
+  $('retryRow').classList.remove('hidden');updatePublishStatus('반영 실패, 다시 시도할 수 있어요');
+  toast('공개 반영에 실패했어요. 아래 다시 시도 버튼을 눌러주세요');
+  return false;
+ }finally{publishing=false;if(!isReview())$('btnSave').disabled=false}
+}
+async function retryPublish(){toast('공개 반영을 다시 시도해요');await publishNow(false)}
+async function saveChanges(){
+ if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}
+ if(autoTimer){clearTimeout(autoTimer);autoTimer=null}
+ try{localStorage.setItem('momomoIssueDraft',JSON.stringify(ISSUE));localStorage.setItem('momomoIssueSavedAt',new Date().toISOString())}
+ catch(e){toast('사진이 커서 저장이 어려워요. 작은 사진으로 다시 올려주세요.');return}
+ await publishNow(false);
+}
 function curCard(){return (ISSUE.cards||[]).find(c=>c.id===SEL)}
 function states(){return JSON.parse(localStorage.getItem('momomoCardStates')||'{}')}
 function renderAll(){
@@ -201,7 +303,7 @@ function addCard(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 �
 function deleteCard(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const c=curCard();if(!c)return;if(!confirm('이 글을 지울까요?\n'+(c.title||'')))return;ISSUE.cards=ISSUE.cards.filter(x=>x.id!==SEL);SEL=ISSUE.cards[0]?.id||null;saveDraft();fillForm();renderAll();toast('지웠어요')}
 function downloadIssue(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}const blob=new Blob([JSON.stringify(ISSUE,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='issue.json';a.click();URL.revokeObjectURL(a.href);toast('저장 파일을 받았어요')}
 function resetIssue(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}if(!confirm('바꾼 내용을 모두 버리고 처음으로 돌아갈까요?'))return;localStorage.removeItem('momomoIssueDraft');ISSUE=JSON.parse(JSON.stringify(ORIGINAL));SEL=ISSUE.cards[0]?.id||null;PREV_PHOTO={};fillForm();renderAll();toast('처음으로 돌아갔어요')}
-tokenState();fetch('content/current/issue.json').then(r=>r.json()).then(d=>{
+initAutoPublish();fetch('content/current/issue.json').then(r=>r.json()).then(d=>{
  ORIGINAL=d;const draft=localStorage.getItem('momomoIssueDraft');
  ISSUE=draft?JSON.parse(draft):JSON.parse(JSON.stringify(d));
  if(draft)$('editState').textContent='전에 바꾸던 내용을 불러왔어요.';
