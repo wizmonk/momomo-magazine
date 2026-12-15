@@ -114,6 +114,45 @@ section{padding:clamp(52px,9vw,104px) clamp(20px,5vw,64px)}
   padding:13px 26px;border-radius:999px;font-size:15px}
 .sheet-link:hover{background:#e3324c}
 .closed{opacity:.62}.closed .foot em{color:var(--muted)}
+/* 이미지 없는 카드: 임의 이미지/사진 같은 그라데이션 금지, 텍스트 중심 헤더 */
+.plate-text{aspect-ratio:auto;min-height:168px;align-items:flex-start;color:var(--ink);
+  background:#fdfaf4;border-bottom:3px solid var(--red);text-shadow:none}
+.plate-text::after{display:none}
+.plate-text .tag{color:var(--red)}
+.plate-text .big{font-size:clamp(21px,2.6vw,29px);-webkit-line-clamp:3}
+.gallery .plate-text{aspect-ratio:3/4;min-height:0;align-items:flex-end}
+.sheet .plate-hidden{display:none}
+/* 카드 하부 링크 목록 */
+.card-sublinks{list-style:none;margin-top:14px;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:7px}
+.card-sublinks a{display:flex;gap:7px;align-items:baseline;font-size:13px;font-weight:700;color:var(--red-d);word-break:break-all}
+.card-sublinks a::before{content:"↗";color:var(--red);font-weight:900;flex:none}
+.card-sublinks a:hover{text-decoration:underline}
+.card-sublinks .more{font-size:12px;color:var(--muted);font-weight:700}
+/* 상세 본문: 링크·이미지·PDF 인라인 표시 */
+.sheet .text.rich{white-space:normal}
+.rich p{margin:0 0 14px}
+.rich p:last-child{margin-bottom:0}
+.rich a{color:var(--red-d);font-weight:700;text-decoration:underline;text-underline-offset:3px;word-break:break-all}
+.rich h4{font-size:13px;letter-spacing:.18em;color:var(--red);margin:20px 0 10px}
+.rich ul{margin:0 0 14px;padding-left:20px}
+.rich li{margin:6px 0;line-height:1.7}
+.rich .link-list{list-style:none;padding-left:0}
+.rich .link-list li{border-top:1px solid var(--line);padding:9px 2px;margin:0}
+.rich .link-list a{display:flex;gap:8px;align-items:baseline;text-decoration:none}
+.rich .link-list a::before{content:"↗";color:var(--red);font-weight:900;flex:none}
+.rich .link-list a:hover{text-decoration:underline}
+.rich figure{margin:14px 0}
+.rich figure img{display:block;width:100%;max-height:72svh;object-fit:contain;background:#eee7da;border-radius:4px}
+.rich figcaption{margin-top:7px;font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.media-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
+.media-grid figure{margin:0}
+.media-grid figure img{aspect-ratio:3/4;object-fit:cover}
+@media(max-width:560px){.media-grid{grid-template-columns:1fr 1fr}}
+.pdf-embed{margin:14px 0;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#fff}
+.pdf-embed iframe{display:block;width:100%;height:min(68svh,560px);border:0;background:#eee7da}
+.pdf-embed .pdf-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:11px 14px;font-size:13px;font-weight:700}
+.pdf-embed .pdf-bar a{background:var(--red);color:#fff;padding:8px 16px;border-radius:999px;text-decoration:none}
 
 /* 일정 스프레드 */
 .spread{display:grid;grid-template-columns:1.15fr 1fr;gap:0;margin-top:36px;border-radius:4px;overflow:hidden;
@@ -214,7 +253,7 @@ footer .logo{font-family:var(--serif);color:#fff;font-size:34px;font-weight:900;
   <p class="theme">Winter Red — 모델과 모델이 만나는 모임</p>
   <div class="coverlines">
     <button data-card="members"><b>회원 76명, 창립총회 이후의 기록</b><span>회원현황 →</span></button>
-    <button data-card="meetup"><b>12월 19일, 종로에서 커피 한 잔</b><span>친목벙 →</span></button>
+    <button data-card="meetup" data-expires="2026-12-19T16:00:00+09:00"><b>12월 19일, 종로에서 커피 한 잔</b><span>친목벙 →</span></button>
     <button data-card="jobs"><b>12월 모델 구인 공고 모아보기</b><span>구인 →</span></button>
     <button data-card="album"><b>미니앨범으로 남기는 촬영의 하루</b><span>회원활동 →</span></button>
   </div>
@@ -244,7 +283,7 @@ footer .logo{font-family:var(--serif);color:#fff;font-size:34px;font-weight:900;
 <section id="schedule" style="background:var(--cream)">
   <div class="sec-head"><span class="no">02</span><h2>일정안내</h2>
     <p>가장 가까운 모임과 정기모임 준비 소식을 전합니다.</p></div>
-  <div class="spread">
+  <div class="spread" data-expires="2026-12-19T16:00:00+09:00">
     <div class="visual"><span class="date">12.19</span><span class="sub">SATURDAY · 14:00—16:00</span></div>
     <div class="info">
       <p class="byline">친목벙 · 주최 052/파츠/서울/남/포토</p>
@@ -265,7 +304,7 @@ footer .logo{font-family:var(--serif);color:#fff;font-size:34px;font-weight:900;
 <!-- 구인 -->
 <section id="jobs">
   <div class="sec-head"><span class="no">03</span><h2>구인</h2>
-    <p>대화에 올라온 실제 공고입니다. 날짜가 지난 공고는 마감으로 표시합니다.</p></div>
+    <p>대화에 올라온 실제 공고입니다. 마감·종료된 공고와 지난 일정은 표시하지 않습니다.</p></div>
   <p class="lead">12월 한 달 동안 <b>모델구인 63건</b>이 톡게시판과 대화를 통해 공유됐습니다.
     지원 전 공고 원문과 일정을 꼭 확인해 주세요.</p>
   <div class="grid" id="grid-jobs"></div>
@@ -348,7 +387,7 @@ footer .logo{font-family:var(--serif);color:#fff;font-size:34px;font-weight:900;
       <div class="content">
         <p class="kicker" id="sheetKicker"></p>
         <h3 id="sheetTitle"></h3>
-        <p class="text" id="sheetText"></p>
+        <div class="text rich" id="sheetText"></div>
         <p class="sheet-credit" id="sheetCredit"></p>
         <a class="sheet-link" id="sheetLink" target="_blank" rel="noopener">자세히 보기 →</a>
         <div class="meta"><span id="sheetMeta"></span><span id="sheetCount"></span></div>
@@ -464,21 +503,162 @@ let current = 0;
 let ISSUE = null;
 
 const escHtml=v=>String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
-function plateInner(c){
-  const src=c.image||c.photo; const img = src ? `<img class="plate-img" src="${escHtml(src)}" alt="${escHtml(c.credit||c.title||"")}" onerror="this.remove()">` : "";
-  return `${img}<span><span class="tag">${escHtml(c.tag)}</span><span class="big">${escHtml(c.big)}</span></span>`;
+/* ----- 링크 추출/자동 링크화 (이스케이프 후 안전한 URL만) ----- */
+const URL_RE=/(https?:\/\/[^\s<>"']+|(?:assets|content)\/[^\s<>"']+)/g;
+function cleanUrl(u){
+  u=String(u||"").trim();
+  while(/[.,!?;:'"]$/.test(u)) u=u.slice(0,-1);
+  while(/\)$/.test(u)&&(u.match(/\)/g)||[]).length>(u.match(/\(/g)||[]).length) u=u.slice(0,-1);
+  while(/]$/.test(u)&&(u.match(/]/g)||[]).length>(u.match(/\[/g)||[]).length) u=u.slice(0,-1);
+  return u;
 }
-function linkHTML(c){
-  return c.link ? `<a class="card-link" href="${escHtml(c.link)}" target="_blank" rel="noopener">${escHtml(c.link_label||"자세히 보기")} →</a>` : "";
+function isSafeUrl(u){return /^(https?:\/\/|assets\/|content\/)/.test(u||"")&&!/[\s<>"']/.test(u);}
+function urlPath(u){try{return new URL(u,location.href).pathname}catch(e){return String(u).split(/[?#]/)[0]}}
+function isImageUrl(u){return /\.(jpe?g|png|webp|gif|avif)$/i.test(urlPath(u));}
+function isPdfUrl(u){return /\.pdf$/i.test(urlPath(u));}
+function linkLabelFor(u,label){
+  if(label) return label;
+  const name=decodeURIComponent(urlPath(u).split("/").filter(Boolean).pop()||"");
+  if(isPdfUrl(u)) return "PDF 열기"+(name?" — "+name:"");
+  if(isImageUrl(u)) return "이미지 크게 보기"+(name?" — "+name:"");
+  try{const x=new URL(u,location.href);return x.hostname.replace(/^www\./,"")+(name&&name.length>2?" · "+name:"");}
+  catch(e){return name||u;}
+}
+/* 본문에서 {url,label} 목록 추출 — "라벨: URL" 줄의 라벨을 살린다 */
+function extractLinks(text){
+  const out=[],seen=new Set();
+  for(const line of String(text||"").split("\n")){
+    const urls=line.match(URL_RE)||[];
+    for(const raw of urls){
+      const url=cleanUrl(raw); if(!isSafeUrl(url)||seen.has(url)) continue; seen.add(url);
+      let label="";
+      const m=line.match(/^\s*(?:[-•·*]\s*)?([^:：\n]{2,40})[:：]\s*(?:https?:\/\/|assets\/|content\/)/);
+      if(m&&urls.length===1) label=m[1].trim();
+      out.push({url,label:linkLabelFor(url,label)});
+    }
+  }
+  return out;
+}
+function anchorHTML(url,label){
+  return `<a href="${escHtml(url)}" target="_blank" rel="noopener noreferrer">${escHtml(label||linkLabelFor(url))}</a>`;
+}
+function linkify(text){
+  let out="",last=0; const str=String(text||"");
+  for(const m of str.matchAll(URL_RE)){
+    const url=cleanUrl(m[0]); if(!isSafeUrl(url)) continue;
+    const start=m.index, end=start+url.length;
+    out+=escHtml(str.slice(last,start))+anchorHTML(url,url);
+    last=end;
+  }
+  return out+escHtml(str.slice(last));
+}
+function mediaHTML(url,label){
+  if(isImageUrl(url))
+    return `<figure><a href="${escHtml(url)}" target="_blank" rel="noopener noreferrer"><img src="${escHtml(url)}" alt="${escHtml(label||"본문 이미지")}" loading="lazy" onerror="this.closest('figure').remove()"></a><figcaption><span>${escHtml(label||"이미지")}</span>${anchorHTML(url,"새 창에서 크게 보기")}</figcaption></figure>`;
+  if(isPdfUrl(url))
+    return `<div class="pdf-embed"><iframe src="${escHtml(url)}#view=FitH" title="${escHtml(label||"PDF 미리보기")}" loading="lazy"></iframe><div class="pdf-bar"><span>${escHtml(label||"PDF 문서")}</span>${anchorHTML(url,"새 창에서 PDF 열기")}</div></div>`;
+  return "";
+}
+/* 본문 렌더: 문단/목록/링크 목록/이미지·PDF 인라인. 원문은 전부 이스케이프한다. */
+function renderRichText(text){
+  const lines=String(text||"").split("\n");
+  let html="",para=[],list=[],listKind=null;
+  const flushPara=()=>{
+    if(!para.length) return;
+    const block=para.join("\n"); para=[];
+    html+=`<p>${block.split("\n").map(linkify).join("<br>")}</p>`;
+    for(const l of extractLinks(block)) html+=mediaHTML(l.url,l.label);
+  };
+  const flushList=()=>{
+    if(!list.length) return;
+    html+=`<ul${listKind==="links"?' class="link-list"':""}>`+list.map(x=>`<li>${x}</li>`).join("")+"</ul>";
+    list=[];listKind=null;
+  };
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i].trim();
+    if(!line){flushPara();flushList();continue;}
+    if(/^\[[^\]]{1,40}\]$/.test(line)){flushPara();flushList();html+=`<h4>${escHtml(line.slice(1,-1))}</h4>`;continue;}
+    /* 연속 이미지 URL 줄은 페이지 화보 그리드로 */
+    const imgOnly=line.match(/^(?:([^:：\n]{2,40})[:：]\s*)?((?:https?:\/\/|assets\/|content\/)[^\s<>"']+)$/);
+    if(imgOnly&&isImageUrl(cleanUrl(imgOnly[2]))){
+      flushPara();flushList();
+      const imgs=[{url:cleanUrl(imgOnly[2]),label:imgOnly[1]||""}];
+      while(i+1<lines.length){
+        const n=lines[i+1].trim().match(/^(?:([^:：\n]{2,40})[:：]\s*)?((?:https?:\/\/|assets\/|content\/)[^\s<>"']+)$/);
+        if(!n||!isImageUrl(cleanUrl(n[2]))) break;
+        imgs.push({url:cleanUrl(n[2]),label:n[1]||""}); i++;
+      }
+      html+=imgs.length>1?`<div class="media-grid">${imgs.map(x=>mediaHTML(x.url,x.label)).join("")}</div>`
+                          :mediaHTML(imgs[0].url,imgs[0].label);
+      continue;
+    }
+    /* URL만 있는 줄 / "라벨: URL" 줄 */
+    const only=line.match(/^(?:[-•·*]\s*)?(?:([^:：\n]{2,40})[:：]\s*)?((?:https?:\/\/|assets\/|content\/)[^\s<>"']+)$/);
+    if(only&&isSafeUrl(cleanUrl(only[2]))){
+      flushPara();
+      const url=cleanUrl(only[2]),label=linkLabelFor(url,(only[1]||"").trim());
+      if(isPdfUrl(url)){flushList();html+=mediaHTML(url,label);}
+      else{if(listKind&&listKind!=="links")flushList();listKind="links";list.push(anchorHTML(url,label));}
+      continue;
+    }
+    /* 목록 줄 */
+    const li=line.match(/^(?:[-•·*]|\d+[.)])\s+(.+)$/);
+    if(li){
+      flushPara();
+      if(listKind&&listKind!=="items")flushList();listKind="items";
+      list.push(linkify(li[1]));
+      continue;
+    }
+    flushList(); para.push(line);
+  }
+  flushPara();flushList();
+  return html||"<p></p>";
+}
+/* ----- 카드 상단 이미지 규칙 -----
+   image_url이 있을 때만 사진 표시. 없거나 로딩 실패하면 임의 이미지 없이 텍스트 헤더. */
+function plateImgError(img){
+  const p=img.closest(".plate"); img.remove();
+  if(!p) return;
+  if(p.id==="sheetPlate"){p.classList.add("plate-hidden");return;}
+  p.className="plate plate-text";
+}
+function plateInner(c){
+  const src=c.image||c.photo;
+  const tag=escHtml(c.tag||c.sec||""), big=escHtml(c.big||c.title||"");
+  const img=src?`<img class="plate-img" src="${escHtml(src)}" alt="${escHtml(c.credit||c.title||"")}" loading="lazy" onerror="plateImgError(this)">`:"";
+  return `${img}<span><span class="tag">${tag}</span><span class="big">${big}</span></span>`;
+}
+function plateHTML(c){
+  const src=c.image||c.photo;
+  return src?`<span class="plate ${escHtml(c.plate||"p-ink")}">${plateInner(c)}</span>`
+            :`<span class="plate plate-text">${plateInner(c)}</span>`;
+}
+function subLinksHTML(c){
+  const links=extractLinks(c.text||"");
+  if(c.link&&isSafeUrl(c.link)&&!links.some(l=>l.url===c.link))
+    links.unshift({url:c.link,label:c.link_label||linkLabelFor(c.link)});
+  if(!links.length) return "";
+  const shown=links.slice(0,4), rest=links.length-shown.length;
+  return `<ul class="card-sublinks">${shown.map(l=>`<li>${anchorHTML(l.url,l.label)}</li>`).join("")}`+
+    (rest>0?`<li class="more">링크 ${rest}개 더 — 눌러서 보기</li>`:"")+"</ul>";
+}
+function excerptOf(c){
+  const first=String(c.text||"").split("\n").map(x=>x.trim())
+    .find(x=>x&&!/^(https?:\/\/|assets\/|content\/)/.test(x)&&!/^\[[^\]]+\]$/.test(x))||"";
+  return first.replace(URL_RE,"").replace(/\s+/g," ").trim().slice(0,86);
 }
 function cardHTML(c){
-  return `<article class="card${c.closed?' closed':''}" data-card="${escHtml(c.id)}" tabindex="0" role="button" aria-label="${escHtml(c.title)}">
-    <span class="plate ${escHtml(c.plate)}">${plateInner(c)}</span>
-    <span class="body" style="display:block"><h3>${escHtml(c.title)}</h3>
-    <p>${escHtml(c.text.split("\n")[0].slice(0,86))}…</p>
-    <span class="foot"><span>${escHtml(c.foot)}</span><em>${escHtml(c.state)}</em></span>${c.credit?`<span class="card-credit">${escHtml(c.credit)}</span>`:""}${linkHTML(c)}</span></article>`;
+  const hasImg=!!(c.image||c.photo);
+  return `<article class="card" data-card="${escHtml(c.id)}" tabindex="0" role="button" aria-label="${escHtml(c.title||"")}">
+    ${plateHTML(c)}
+    <span class="body" style="display:block">${hasImg?`<h3>${escHtml(c.title||"")}</h3>`:""}
+    <p>${escHtml(excerptOf(c))}…</p>
+    <span class="foot"><span>${escHtml(c.foot||"")}</span><em>${escHtml(c.state||"")}</em></span>${c.credit?`<span class="card-credit">${escHtml(c.credit)}</span>`:""}${subLinksHTML(c)}</span></article>`;
 }
-function isHidden(c){return c.state==="비공개"||c.status==="비공개";}
+function isHidden(c){
+  return ["비공개","private","draft","review","초안","검수","보관"].includes(String(c.state||"").trim())||
+         ["비공개","private","draft","review","초안","검수","보관"].includes(String(c.status||"").trim());
+}
 function parseCardDate(v){
   if(!v) return null;
   const s=String(v).trim();
@@ -496,23 +676,76 @@ function parseCardDate(v){
   }
   const t=Date.parse(s); return isNaN(t)?null:new Date(t);
 }
-function isScheduleCard(c){
-  return c.grid==="grid-schedule"||c.section==="schedule"||c.sec==="일정안내";
+function parseAllDates(text){
+  const out=[],str=String(text||"");
+  const re=/(20\d{2})[-./년]\s*(\d{1,2})[-./월]\s*(\d{1,2})일?|(\d{1,2})월\s*(\d{1,2})일|(?:^|[^\d])(\d{1,2})\/(\d{1,2})(?=[^\d]|$)/g;
+  for(const m of str.matchAll(re)){
+    const d=m[1]?parseCardDate(`${m[1]}-${m[2]}-${m[3]}`):parseCardDate(`${m[4]||m[6]}월 ${m[5]||m[7]}일`);
+    if(d) out.push(d);
+  }
+  return out;
 }
-function isExpiredSchedule(c){
-  if(!isScheduleCard(c)) return false;
-  if(c.closed||c.state==="완료"||c.state==="마감"||c.status==="완료"||c.status==="마감") return true;
-  const explicit=parseCardDate(c.end_date||c.endDate||c.deadline||c.date);
-  const d=explicit||parseCardDate([c.foot,c.big,c.title,c.meta].filter(Boolean).join(" "));
-  if(!d) return false;
-  /* 발행일/오늘 중 더 늦은 날 기준으로 마감된 일정 제외 */
+function baseDate(){
   let base=new Date();
   const pub=ISSUE&&parseCardDate(ISSUE.publish_date||ISSUE.published_at);
   if(pub&&pub>base) base=pub;
-  return d<base;
+  return base;
 }
+function isScheduleCard(c){
+  return c.grid==="grid-schedule"||c.section==="schedule"||c.sec==="일정안내";
+}
+function isAutoCard(c){ /* 구인·일정·투고처럼 기한이 있는 자동화 콘텐츠 */
+  return isScheduleCard(c)||c.grid==="grid-jobs"||c.section==="jobs"||c.section==="recruit"||c.sec==="구인"||
+         c.grid==="grid-submit"||c.section==="submit"||c.sec==="투고란";
+}
+function isExpiredSchedule(c){
+  if(!isScheduleCard(c)) return false;
+  const explicit=parseCardDate(c.end_date||c.endDate||c.deadline||c.date);
+  if(explicit) return explicit<baseDate();
+  const head=parseAllDates([c.foot,c.big,c.title].filter(Boolean).join(" "));
+  if(head.length) return Math.max(...head)<baseDate();
+  /* 본문 날짜는 전부 지났을 때만 제외 (과거 언급+미래 일정 혼재 시 오탐 방지) */
+  const body=parseAllDates(c.text);
+  return body.length>0&&Math.max(...body)<baseDate();
+}
+function hasPastDeadline(c){
+  const str=`${c.title||""}\n${c.text||""}`;
+  const pats=[
+    /(?:마감일|신청\s*마감|접수\s*마감|지원\s*마감|모집\s*마감|마감|기한|deadline)\s*[:：]?\s*([^\n]{0,24})/gi,
+    /([^\n]{0,24}?)\s*까지\s*(?:신청|지원|접수|모집)/g];
+  for(const re of pats) for(const m of str.matchAll(re)){
+    const d=parseCardDate(m[1]); if(d&&d<baseDate()) return true;
+  }
+  return false;
+}
+/* 완료된 자동화 콘텐츠는 공개 화면에 표시하지 않는다.
+   일반 기사 속 '마감' 단어만으로는 숨기지 않도록 강한 표기/기한 섹션으로 한정. */
+const DONE_STATES=new Set(["마감","종료","완료","모집마감","신청마감","접수마감","모집종료","신청종료",
+  "행사종료","일정종료","closed","done","ended","finished","complete","completed"]);
+function isCompleted(c){
+  if(c.closed||c.completed||c.done) return true;
+  if(DONE_STATES.has(String(c.state||"").trim().toLowerCase())) return true;
+  if(DONE_STATES.has(String(c.status||"").trim().toLowerCase())) return true;
+  const title=String(c.title||""), body=String(c.text||"");
+  if(/^\s*[\[(【]\s*(마감|종료|완료|모집\s*마감|신청\s*마감|접수\s*마감|모집\s*종료)/.test(title)) return true;
+  if(/(마감|종료|완료)\s*[\])】]\s*$/.test(title)) return true;
+  const strong=[/마감으로\s*표시/,/(모집|신청|접수|지원|예약)이?\s*(이미\s*)?마감(되었|됐|입니다|이에요|예요)/,
+    /(모집|신청|접수|행사|일정|공고)(이|가|은|는)?\s*종료(되었|됐|입니다|이에요|예요)/,
+    /이미\s*마감/,/마감이\s*완료/];
+  if(strong.some(re=>re.test(body)||re.test(title))) return true;
+  if(isAutoCard(c)){
+    /* '신청 마감: 2099-01-05' 같은 마감일 안내는 완료가 아니므로 날짜 앞 표기는 제외 */
+    const weak=[/(모집|신청|접수|지원|예약|행사|일정|촬영|공고)(이|가|은|는)?\s*(마감|종료|완료)(되었|됐|입니다|이에요|예요|함|됨|했)/,
+      /(모집|신청|접수)\s*마감\s*([.!。]|$)/m,/(행사|일정|모집)\s*종료\s*([.!。]|$)/m,
+      /(마감|종료|완료)(되었|됐)습니다/,/(마감|종료)된\s*(공고|일정|행사|모집)/];
+    if(weak.some(re=>re.test(body)||re.test(title))) return true;
+    if(hasPastDeadline(c)) return true;
+  }
+  return isExpiredSchedule(c);
+}
+let ARCHIVE_MODE=false; /* 고정판 아카이브는 당시 모습 그대로 — 완료 필터 제외 */
 function renderCards(){
-  const vis=CARDS.filter(c=>!isHidden(c)&&!isExpiredSchedule(c));
+  const vis=CARDS.filter(c=>!isHidden(c)&&(ARCHIVE_MODE||!isCompleted(c)));
   order = vis.map(c=>c.id);
   for(const g of ["grid-members","grid-schedule","grid-jobs","grid-activity","grid-gallery","grid-submit"]){
     const el=document.getElementById(g); if(el) el.innerHTML="";
@@ -527,7 +760,7 @@ function renderCards(){
     const el=document.getElementById(c.grid); if(!el) continue;
     if(c.grid==="grid-gallery"){
       el.insertAdjacentHTML("beforeend",
-        `<button data-card="${c.id}"><span class="plate ${c.plate}">${plateInner(c)}</span></button>`);
+        `<button data-card="${escHtml(c.id)}" aria-label="${escHtml(c.title||"")}">${plateHTML(c)}</button>`);
     }else el.insertAdjacentHTML("beforeend",cardHTML(c));
   }
 }
@@ -548,13 +781,20 @@ function applyIssue(data){
 }
 function renderArchive(list){
   const host=document.getElementById("archive-list"); if(!host||!list.length) return;
-  const fb=document.getElementById("archive-fallback"); if(fb) fb.style.display="none"; host.innerHTML=list.map(a=>`<article class="archive-card" data-archive="${a.path}" tabindex="0" role="button">
-    <span class="mini"><span class="badge">고정판</span><b>MOMOMO</b><span>${a.issue_label||("ISSUE "+a.issue)}</span></span>
-    <span class="info"><h3>${a.title||""} — 고정판</h3>
-    <p>${a.theme||""} · 수정 불가 스냅샷입니다. 눌러서 그 호의 내용을 봅니다.</p>
-    <p class="byline" style="margin-top:14px">고정판 열람 →</p><a class="card-link" href="${a.path}" target="_blank" rel="noopener">자세히 보기 →</a></span></article>`).join("");
+  const fb=document.getElementById("archive-fallback"); if(fb) fb.style.display="none";
+  host.innerHTML=list.map(a=>`<article class="archive-card" data-archive="${escHtml(a.path||"")}" tabindex="0" role="button">
+    <span class="mini"><span class="badge">고정판</span><b>MOMOMO</b><span>${escHtml(a.issue_label||("ISSUE "+(a.issue??"")))}</span></span>
+    <span class="info"><h3>${escHtml(a.title||"")} — 고정판</h3>
+    <p>${escHtml(a.theme||"")} · 수정 불가 스냅샷입니다. 눌러서 그 호의 내용을 봅니다.</p>
+    <p class="byline" style="margin-top:14px">고정판 열람 →</p>${a.path&&isSafeUrl(a.path)?`<a class="card-link" href="${escHtml(a.path)}" target="_blank" rel="noopener noreferrer">고정판 데이터 보기 →</a>`:""}</span></article>`).join("");
+}
+function hideExpiredStatic(){
+  document.querySelectorAll("[data-expires]").forEach(el=>{
+    const d=parseCardDate(el.dataset.expires); if(d&&d<new Date()) el.style.display="none";
+  });
 }
 async function loadIssue(){
+  hideExpiredStatic();
   renderCards();
   try{
     const r=await fetch("content/current/issue.json",{cache:"no-cache"});
@@ -575,18 +815,19 @@ const DB_SECTIONS={
   "투고란":{grid:"grid-submit",sec:"투고란"},"회원현황":{grid:"grid-members",sec:"회원현황"}};
 function postToCard(post,i){
   const m=DB_SECTIONS[post.section]||DB_SECTIONS.activity;
-  const plates=["p-red","p-ink","p-gold","p-wine","p-slate","p-cream"];
+  const plates=["p-red","p-ink","p-gold","p-wine","p-slate","p-cream"]; /* 이미지 뒤 배경용 */
   const d=post.created_at?new Date(post.created_at):null;
   const dateStr=d&&!isNaN(d)?d.getFullYear()+"."+String(d.getMonth()+1).padStart(2,"0")+"."+String(d.getDate()).padStart(2,"0"):"";
   return {id:"db-"+post.id,section:post.section,sec:m.sec,grid:m.grid,
-    plate:plates[i%plates.length],tag:"NEW",big:post.title||"",
+    plate:post.image_url?plates[i%plates.length]:"",tag:m.sec,big:post.title||"",
     title:post.title||"",text:post.body||"",
     /* 일정 카드는 날짜로 마감 판정을 하므로 작성일을 foot에 넣지 않는다 */
     foot:m.grid==="grid-schedule"?(post.author_name||"새 소식"):dateStr,
-    state:"새 글",meta:post.author_name||"모모모",
+    state:"새 글",status:post.status||"",meta:post.author_name||"모모모",
     image:post.image_url||"",credit:post.author_name||""};
 }
 function mergeDbCards(){
+  ARCHIVE_MODE=false;
   CARDS=[...DB_CARDS];
   renderCards();
 }
@@ -610,16 +851,28 @@ function openCard(id){
 function closeCard(){overlay.classList.remove("open");document.body.style.overflow="";}
 function render(){
   const c=CARDS.find(x=>x.id===order[current]); if(!c) return;
-  const sp=document.getElementById("sheetPlate"); sp.className="plate "+c.plate; sp.querySelectorAll("img.plate-img").forEach(i=>i.remove()); const src=c.image||c.photo; if(src){const im=document.createElement("img");im.className="plate-img";im.src=src;im.alt="";im.onerror=()=>im.remove();sp.prepend(im);}
-  document.getElementById("sheetTag").textContent=c.tag;
-  document.getElementById("sheetBig").textContent=c.big;
-  document.getElementById("sheetKicker").textContent=c.sec+" · "+c.state;
-  document.getElementById("sheetTitle").textContent=c.title;
-  document.getElementById("sheetText").textContent=c.text;
-  document.getElementById("sheetMeta").textContent=c.meta+" · "+c.foot;
+  const sp=document.getElementById("sheetPlate");
+  const src=c.image||c.photo;
+  sp.querySelectorAll("img.plate-img").forEach(i=>i.remove());
+  if(src){
+    sp.className="plate "+(c.plate||"p-ink");
+    const im=document.createElement("img");im.className="plate-img";im.src=src;im.alt=c.credit||c.title||"";
+    im.onerror=()=>plateImgError(im);sp.prepend(im);
+  }else{
+    sp.className="plate plate-hidden"; /* 이미지 없으면 상단 타이틀 이미지 영역 자체를 표시하지 않음 */
+  }
+  document.getElementById("sheetTag").textContent=c.tag||c.sec||"";
+  document.getElementById("sheetBig").textContent=c.big||c.title||"";
+  document.getElementById("sheetKicker").textContent=(c.sec||"")+(c.state?" · "+c.state:"");
+  document.getElementById("sheetTitle").textContent=c.title||"";
+  let bodyHtml=renderRichText(c.text||"");
+  if(c.link&&isSafeUrl(c.link)&&!String(c.text||"").includes(c.link))
+    bodyHtml+=renderRichText(`${c.link_label||"자세히 보기"}: ${c.link}`);
+  document.getElementById("sheetText").innerHTML=bodyHtml;
+  document.getElementById("sheetMeta").textContent=[c.meta,c.foot].filter(Boolean).join(" · ");
   const sc=document.getElementById("sheetCredit"); if(sc){sc.textContent=c.credit||"";sc.style.display=c.credit?"block":"none";}
   const sl=document.getElementById("sheetLink");
-  if(c.link){sl.href=c.link;sl.textContent=(c.link_label||"자세히 보기")+" →";sl.style.display="inline-block";}
+  if(c.link&&isSafeUrl(c.link)){sl.href=c.link;sl.textContent=(c.link_label||"자세히 보기")+" →";sl.style.display="inline-block";}
   else{sl.removeAttribute("href");sl.style.display="none";}
   document.getElementById("sheetCount").textContent=(current+1)+" / "+order.length;
   document.getElementById("prevBtn").disabled=current===0;
@@ -627,7 +880,7 @@ function render(){
   document.getElementById("sheet").scrollTop=0;
 }
 document.addEventListener("click",e=>{
-  if(e.target.closest("a.card-link,a.sheet-link")) return;
+  if(e.target.closest("a")) return; /* 링크는 새 창(target=_blank)으로 */
   const a=e.target.closest("[data-archive]");
   if(a){ openArchive(a.dataset.archive); return; }
   const t=e.target.closest("[data-card]");
@@ -639,7 +892,9 @@ async function openArchive(path){
     if(!r.ok) throw new Error(r.status);
     const data=await r.json();
     if(Array.isArray(data.cards)&&data.cards.length){
-      CARDS=data.cards; renderCards();
+      ARCHIVE_MODE=true;
+      CARDS=data.cards.map(c=>({text:"",foot:"",state:"",meta:"",tag:c.sec||"",big:c.title||"",...c}));
+      renderCards();
       if(order.length) openCard(order[0]);
     }
   }catch(e){ openCard("issue00"); }
