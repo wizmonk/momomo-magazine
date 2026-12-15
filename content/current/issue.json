@@ -328,7 +328,8 @@
       "text": "029/몽크/부천/남/포토가 컴카드·프로필 촬영 가이드 PDF와, 촬영 결과물을 엮은 미니앨범(BOOR, LUYAH)을 공유했습니다. 회원들의 호응이 이어졌고, 웹에서 미니앨범을 만드는 도구도 소개됐습니다.\n\n촬영 결과물을 한 권으로 남기는 방식은 모델 선물용으로도 인기가 높습니다.",
       "meta": "029/몽크/부천/남/포토",
       "link": "https://wizmonk.github.io/portfolio-minialbum/",
-      "link_label": "미니앨범 보기"
+      "link_label": "미니앨범 보기",
+      "image": "assets/photos/web/boor/page-1.jpg"
     },
     {
       "id": "act4",
@@ -456,6 +457,25 @@
       "meta": "투고 접수",
       "link": "https://github.com/wizmonk/momomo-magazine/issues/new?template=submission.yml",
       "link_label": "투고 양식 열기"
+    },
+    {
+      "id": "boor",
+      "section": "gallery",
+      "title": "BOOR 미니앨범",
+      "kicker": "MINI ALBUM",
+      "text": "BOOR 미니앨범 PDF에서 추출한 페이지 화보입니다.",
+      "meta": "BOOR",
+      "image": "assets/photos/web/boor/page-2.jpg",
+      "images": [
+        "assets/photos/web/boor/page-1.jpg",
+        "assets/photos/web/boor/page-2.jpg",
+        "assets/photos/web/boor/page-3.jpg",
+        "assets/photos/web/boor/page-4.jpg",
+        "assets/photos/web/boor/page-5.jpg",
+        "assets/photos/web/boor/page-6.jpg",
+        "assets/photos/web/boor/page-7.jpg"
+      ],
+      "credit": "PHOTO Monk"
     }
   ],
   "archive": [
