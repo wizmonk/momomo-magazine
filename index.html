@@ -86,6 +86,7 @@ section{padding:clamp(52px,9vw,104px) clamp(20px,5vw,64px)}
 .plate::after{content:"";position:absolute;width:74%;padding-top:74%;border-radius:50%;
   right:-26%;top:-18%;border:1px solid rgba(255,255,255,.5);
   box-shadow:0 0 0 26px rgba(255,255,255,.06)}
+.plate-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
 .plate .tag{position:relative;z-index:2;font-size:11px;font-weight:800;letter-spacing:.22em}
 .plate .big{position:relative;z-index:2;display:block;font-family:var(--serif);font-weight:900;
   font-size:clamp(30px,4.6vw,44px);line-height:1.08;margin-top:6px}
@@ -126,7 +127,7 @@ section{padding:clamp(52px,9vw,104px) clamp(20px,5vw,64px)}
 .gallery button:nth-child(6){grid-column:span 2}.gallery button:nth-child(6) .plate{aspect-ratio:3/2.02}
 @media(max-width:760px){.gallery{grid-template-columns:repeat(2,1fr)}}
 
-/* 투고 / 아카이브 / 관리 */
+/* 투고 / 아카이브 */
 .dark{background:var(--ink);color:var(--paper)}
 .dark .sec-head{border-color:var(--paper)}
 .dark .sec-head p{color:rgba(246,241,233,.65)}
@@ -301,7 +302,8 @@ footer .logo{font-family:var(--serif);color:#fff;font-size:34px;font-weight:900;
   <div class="sec-head"><span class="no">07</span><h2>이전 호 보기</h2>
     <p>다음 호가 발행되는 시점에 이전 판은 기사·사진·배경·테마까지 고정 스냅샷으로 보관됩니다.
       고정판은 수정할 수 없고, 정정은 표기로 남깁니다.</p></div>
-  <button class="archive-card" data-card="issue00">
+  <div id="archive-list"></div>
+  <button class="archive-card" data-card="issue00" id="archive-fallback">
     <span class="mini"><span class="badge">고정판</span><b>MOMOMO</b><span>ISSUE 00</span></span>
     <span class="info">
       <h3>창간 준비호 — 고정판</h3>
@@ -345,7 +347,7 @@ footer .logo{font-family:var(--serif);color:#fff;font-size:34px;font-weight:900;
 </div>
 
 <script>
-const CARDS = [
+const FALLBACK_CARDS = [
  {id:"members",sec:"회원현황",grid:"grid-members",plate:"p-red",tag:"MEMBERS",big:"130명",
   title:"회원 130명, 창립총회 이후의 기록",foot:"2026.12.15 기준",state:"현황",
   text:"모모모 전체 회원은 130명입니다. 회원번호가 아직 없는 회원이 48명, 번호가 겹치는 회원이 15명(004, 027, 031, 048, 049, 055, 066)입니다.\n\n12월 3일 광화문 멘사코리아에서 제1회 창립총회를 열었고, 이후 촬영 후기와 구인 공고, 자료 공유가 대화의 중심이 됐습니다. 다음 신규 회원번호는 068로 안내된 이력이 있으며, 번호 없는 회원은 임의로 등록하지 않습니다.",
@@ -436,27 +438,72 @@ const CARDS = [
   meta:"content/issues/00/ 보관"},
 ];
 
-const byId = Object.fromEntries(CARDS.map(c=>[c.id,c]));
-const order = CARDS.map(c=>c.id);
+let CARDS = FALLBACK_CARDS;
+let order = CARDS.map(c=>c.id);
 let current = 0;
+let ISSUE = null;
 
+function plateInner(c){
+  const img = c.photo ? `<img class="plate-img" src="${c.photo}" alt="" onerror="this.remove()">` : "";
+  return `${img}<span><span class="tag">${c.tag}</span><span class="big">${c.big}</span></span>`;
+}
 function cardHTML(c){
   return `<button class="card${c.closed?' closed':''}" data-card="${c.id}">
-    <span class="plate ${c.plate}"><span><span class="tag">${c.tag}</span>
-    <span class="big">${c.big}</span></span></span>
+    <span class="plate ${c.plate}">${plateInner(c)}</span>
     <span class="body" style="display:block"><h3>${c.title}</h3>
     <p>${c.text.split("\n")[0].slice(0,86)}…</p>
     <span class="foot"><span>${c.foot}</span><em>${c.state}</em></span></span></button>`;
 }
-for(const c of CARDS){
-  if(!c.grid) continue;
-  const el=document.getElementById(c.grid);
-  if(c.grid==="grid-gallery"){
-    el.insertAdjacentHTML("beforeend",
-      `<button data-card="${c.id}"><span class="plate ${c.plate}"><span>
-       <span class="tag">${c.tag}</span><span class="big">${c.big}</span></span></span></button>`);
-  }else el.insertAdjacentHTML("beforeend",cardHTML(c));
+function renderCards(){
+  order = CARDS.map(c=>c.id);
+  for(const g of ["grid-members","grid-schedule","grid-jobs","grid-activity","grid-gallery"]){
+    const el=document.getElementById(g); if(el) el.innerHTML="";
+  }
+  for(const c of CARDS){
+    if(!c.grid) continue;
+    const el=document.getElementById(c.grid); if(!el) continue;
+    if(c.grid==="grid-gallery"){
+      el.insertAdjacentHTML("beforeend",
+        `<button data-card="${c.id}"><span class="plate ${c.plate}">${plateInner(c)}</span></button>`);
+    }else el.insertAdjacentHTML("beforeend",cardHTML(c));
+  }
 }
+function applyIssue(data){
+  if(!data) return;
+  ISSUE=data;
+  if(Array.isArray(data.cards)&&data.cards.length) CARDS=data.cards;
+  if(data.stats){
+    const vals=[data.stats.members_total,data.stats.members_without_number,data.stats.model_recruits,data.stats.board_posts,data.stats.schedules];
+    document.querySelectorAll(".stats b").forEach((el,i)=>{ if(vals[i]!=null) el.textContent=vals[i]; });
+  }
+  if(data.theme){
+    const t=document.querySelector(".cover .theme");
+    if(t&&data.tagline) t.textContent=data.theme+" — "+data.tagline;
+  }
+  if(data.background&&data.background.css){
+    const cover=document.querySelector(".cover");
+    if(cover) cover.style.background=data.background.css;
+  }
+  renderArchive(data.archive||[]);
+  renderCards();
+}
+function renderArchive(list){
+  const host=document.getElementById("archive-list"); if(!host||!list.length) return;
+  const fb=document.getElementById("archive-fallback"); if(fb) fb.style.display="none"; host.innerHTML=list.map(a=>`<button class="archive-card" data-archive="${a.path}">
+    <span class="mini"><span class="badge">고정판</span><b>MOMOMO</b><span>${a.issue_label||("ISSUE "+a.issue)}</span></span>
+    <span class="info"><h3>${a.title||""} — 고정판</h3>
+    <p>${a.theme||""} · 수정 불가 스냅샷입니다. 눌러서 그 호의 내용을 봅니다.</p>
+    <p class="byline" style="margin-top:14px">고정판 열람 →</p></span></button>`).join("");
+}
+async function loadIssue(){
+  renderCards();
+  try{
+    const r=await fetch("content/current/issue.json",{cache:"no-cache"});
+    if(!r.ok) throw new Error(r.status);
+    applyIssue(await r.json());
+  }catch(e){ /* 내장 기본값으로 동작 */ }
+}
+loadIssue();
 
 const overlay=document.getElementById("overlay");
 function openCard(id){
@@ -466,7 +513,7 @@ function openCard(id){
 function closeCard(){overlay.classList.remove("open");document.body.style.overflow="";}
 function render(){
   const c=CARDS[current];
-  document.getElementById("sheetPlate").className="plate "+c.plate;
+  const sp=document.getElementById("sheetPlate"); sp.className="plate "+c.plate; sp.querySelectorAll("img.plate-img").forEach(i=>i.remove()); if(c.photo){const im=document.createElement("img");im.className="plate-img";im.src=c.photo;im.alt="";im.onerror=()=>im.remove();sp.prepend(im);}
   document.getElementById("sheetTag").textContent=c.tag;
   document.getElementById("sheetBig").textContent=c.big;
   document.getElementById("sheetKicker").textContent=c.sec+" · "+c.state;
@@ -479,9 +526,22 @@ function render(){
   document.getElementById("sheet").scrollTop=0;
 }
 document.addEventListener("click",e=>{
+  const a=e.target.closest("[data-archive]");
+  if(a){ openArchive(a.dataset.archive); return; }
   const t=e.target.closest("[data-card]");
   if(t) openCard(t.dataset.card);
 });
+async function openArchive(path){
+  try{
+    const r=await fetch(path,{cache:"no-cache"});
+    if(!r.ok) throw new Error(r.status);
+    const data=await r.json();
+    if(Array.isArray(data.cards)&&data.cards.length){
+      CARDS=data.cards; renderCards();
+      openCard(CARDS[0].id);
+    }
+  }catch(e){ openCard("issue00"); }
+}
 document.getElementById("closeBtn").onclick=closeCard;
 document.getElementById("listBtn").onclick=closeCard;
 document.getElementById("prevBtn").onclick=()=>{if(current>0){current--;render();}};
