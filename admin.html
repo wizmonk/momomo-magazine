@@ -64,7 +64,7 @@ body.role-review .readonly-note{display:block}
 <button class="ghost" id="logoutBtn2" onclick="logout()">로그아웃</button>
 </div>
 <div id="tools">
-<div class="steps"><span class="step on">1. 메뉴 고르기</span><span class="step">2. 내용 바꾸기</span><span class="step">3. 저장 파일 받기</span></div>
+<div class="steps"><span class="step on">1. 메뉴 고르기</span><span class="step">2. 내용 바꾸기</span><span class="step">3. 수정 저장하기</span></div>
 <p class="note" id="issueMeta">불러오는 중…</p>
 <p class="note" id="boardSummary"></p>
 
@@ -93,9 +93,9 @@ body.role-review .readonly-note{display:block}
 <div class="row"><button class="ghost" id="btnDelete" onclick="deleteCard()">🗑️ 이 글 삭제</button></div>
 </div></div>
 <hr style="border:1px solid #f0d5dc;margin:22px 0">
-<p class="help">다 바꿨으면 아래 버튼으로 저장 파일을 받아주세요. 그 파일을 담당자에게 주거나 저장소에 올리면 공개 화면에 반영돼요.</p>
-<div class="row"><button id="btnDownload" onclick="downloadIssue()">💾 저장 파일 받기</button><button class="ghost" id="btnReset" onclick="resetIssue()">처음으로 되돌리기</button></div>
-<p class="note" id="editState"></p>
+<p class="help">바꾼 내용은 자동으로 임시 저장돼요. 다 바꿨으면 <b>수정 저장하기</b>를 눌러 저장해 주세요.</p>
+<div class="row"><button id="btnSave" onclick="saveChanges()">💾 수정 저장하기</button><button class="ghost" id="btnReset" onclick="resetIssue()">처음으로 되돌리기</button></div>
+<p class="note" id="editState">저장 상태: 저장됨</p>
 </div></div>
 
 <div class="acc" id="acc-photo">
@@ -130,7 +130,8 @@ python3 tools/publish_issue.py</code>
 <div class="body">
 <p><b>글을 바꾸려면</b><br>“글과 사진 바꾸기”를 열고, 종류를 고른 뒤 바꿀 글을 눌러주세요. 칸을 고치면 자동으로 저장돼요.</p>
 <p><b>사진을 바꾸려면</b><br>“사진 파일 고르기”를 눌러 휴대폰·컴퓨터에서 사진을 선택하세요. 잘못 골랐으면 “이전 사진으로 되돌리기”를 누르면 돼요.</p>
-<p><b>공개 화면에 반영하려면</b><br>“저장 파일 받기”로 받은 파일을 담당자에게 주세요. 이 화면에서 바꾼 것만으로는 아직 공개되지 않아요.</p>
+<p><b>수정을 저장하려면</b><br>다 바꾼 뒤 “수정 저장하기”를 눌러주세요. 바꾸는 동안에는 자동으로 임시 저장되고, 저장 버튼을 누르면 저장 완료 시간이 표시돼요.</p>
+<details><summary style="font-weight:800;cursor:pointer">담당자용: 저장 파일 내려받기</summary><p class="help">공개 화면 반영이 필요할 때 담당자가 쓰는 기능이에요.</p><button class="ghost" onclick="downloadIssue()">issue.json 내려받기</button></details>
 <p><b>실수했어요</b><br>“처음으로 되돌리기”를 누르면 처음 상태로 돌아가요. 사진은 각각 되돌릴 수 있어요.</p>
 <p class="note">이 로그인은 화면 잠금 수준이에요. 실제 권한은 GitHub 저장소 권한으로 관리합니다. 관리 메뉴는 공개 매거진에 보이지 않아요.</p>
 </div></div>
@@ -151,7 +152,7 @@ function applyRole(){const role=$('role').value,allowed=ROLE_MENUS[role]||[];
  if(!document.querySelector('.acc.open:not(.hidden)')&&allowed[0])$(allowed[0]).classList.add('open');
  document.body.classList.toggle('role-review',role==='검수');
  const ro=role==='검수';
- ['f_title','f_section','f_text','f_link','f_link_label','f_photo','btnAdd','btnDelete','btnDownload','btnReset','btnRevertPhoto'].forEach(id=>{const el=$(id);if(el)el.disabled=ro});
+ ['f_title','f_section','f_text','f_link','f_link_label','f_photo','btnAdd','btnDelete','btnSave','btnReset','btnRevertPhoto'].forEach(id=>{const el=$(id);if(el)el.disabled=ro});
  $('photoUpload').style.opacity=ro?.45:1;$('photoUpload').style.pointerEvents=ro?'none':'auto';
  $('roleNote').textContent=ROLE_NOTES[role]||''}
 function renderRole(){applyRole();toast('역할: '+$('role').value)}
@@ -161,7 +162,8 @@ let ISSUE=null,ORIGINAL=null,SEL=null,FILTER='전체',PREV_PHOTO={};
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const secName=s=>({activity:'회원활동',gallery:'갤러리'}[s]||s||'기타');
 const secOf=c=>secName(c.section||c.sec||'기타');
-function saveDraft(){try{localStorage.setItem('momomoIssueDraft',JSON.stringify(ISSUE))}catch(e){toast('사진이 커서 저장이 어려워요. 작은 사진으로 다시 올려주세요.')} $('editState').textContent='자동 저장됐어요 · '+new Date().toLocaleTimeString('ko-KR')}
+function saveDraft(){try{localStorage.setItem('momomoIssueDraft',JSON.stringify(ISSUE))}catch(e){toast('사진이 커서 저장이 어려워요. 작은 사진으로 다시 올려주세요.')} $('editState').textContent='저장 상태: 수정 중 · 자동 임시 저장 '+new Date().toLocaleTimeString('ko-KR')+' (아직 수정 저장 전)'}
+function saveChanges(){if(isReview()){toast('검수 역할은 상태만 바꿀 수 있어요');return}try{localStorage.setItem('momomoIssueDraft',JSON.stringify(ISSUE));localStorage.setItem('momomoIssueSavedAt',new Date().toISOString())}catch(e){toast('사진이 커서 저장이 어려워요. 작은 사진으로 다시 올려주세요.');return}const t=new Date().toLocaleTimeString('ko-KR');$('editState').textContent='저장 상태: 저장됨 · '+t;toast('수정이 저장됐어요 · '+t)}
 function curCard(){return (ISSUE.cards||[]).find(c=>c.id===SEL)}
 function states(){return JSON.parse(localStorage.getItem('momomoCardStates')||'{}')}
 function renderAll(){
