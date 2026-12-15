@@ -80,7 +80,7 @@ section{padding:clamp(52px,9vw,104px) clamp(20px,5vw,64px)}
 .card{border:0;text-align:left;background:#fff;border-radius:4px;overflow:hidden;padding:0;
   box-shadow:0 1px 0 var(--line),0 14px 34px rgba(20,18,16,.08);transition:transform .25s,box-shadow .25s;width:100%}
 .card:hover{transform:translateY(-5px);box-shadow:0 22px 44px rgba(20,18,16,.16)}
-.plate{aspect-ratio:4/5;position:relative;display:flex;align-items:flex-end;padding:18px;color:#fff;overflow:hidden}
+.plate{aspect-ratio:4/5;position:relative;display:flex;align-items:flex-end;padding:18px;color:#fff;overflow:hidden;text-shadow:0 2px 14px rgba(0,0,0,.65),0 1px 3px rgba(0,0,0,.8)} .plate::after{content:"";position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(transparent,rgba(0,0,0,.55));pointer-events:none} .plate>*{position:relative;z-index:1}
 .plate::before{content:"";position:absolute;inset:0;opacity:.55;
   background:repeating-linear-gradient(125deg,transparent 0 34px,rgba(255,255,255,.07) 34px 35px)}
 .plate::after{content:"";position:absolute;width:74%;padding-top:74%;border-radius:50%;
@@ -116,7 +116,7 @@ section{padding:clamp(52px,9vw,104px) clamp(20px,5vw,64px)}
 /* 일정 스프레드 */
 .spread{display:grid;grid-template-columns:1.15fr 1fr;gap:0;margin-top:36px;border-radius:4px;overflow:hidden;
   box-shadow:0 18px 44px rgba(20,18,16,.14)}
-.spread .visual{min-height:380px;position:relative;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:30px;
+.spread .visual{min-height:380px;position:relative;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.65),0 1px 3px rgba(0,0,0,.8);display:flex;flex-direction:column;justify-content:flex-end;padding:30px;
   background:radial-gradient(100% 80% at 80% 0%,rgba(255,220,180,.5),transparent 55%),
   linear-gradient(155deg,#5d6b7a,#232a33 65%,#10141a)}
 .spread .visual .date{font-family:var(--serif);font-weight:900;font-size:clamp(54px,9vw,104px);line-height:.95}
