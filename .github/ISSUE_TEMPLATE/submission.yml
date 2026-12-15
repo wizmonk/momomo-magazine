@@ -1,0 +1,24 @@
+name: 투고 접수
+description: 기사·사진·자기소개·구인구직 투고
+title: "[투고] "
+labels: ["submission", "검수대기"]
+body:
+  - type: dropdown
+    id: section
+    attributes: {label: 섹션, options: [회원활동, 구인, 구직, 자기소개, 일정안내, 업계근황, 갤러리]}
+    validations: {required: true}
+  - type: input
+    id: display_name
+    attributes: {label: 카톡 대화명, placeholder: "번호/닉네임/지역/성별/역할"}
+    validations: {required: true}
+  - type: textarea
+    id: body
+    attributes: {label: 내용}
+    validations: {required: true}
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: 동의
+      options:
+        - label: 첨부 사진의 매거진 게재에 동의합니다(모델·촬영자 동의 포함)
+          required: true
