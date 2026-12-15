@@ -1,0 +1,72 @@
+-- MOMOMO Magazine — Supabase schema
+--
+-- 실행 방법:
+--   Supabase 대시보드 > SQL Editor에 이 파일 전체를 붙여넣고 Run.
+--   여러 번 실행해도 안전하도록 작성했다(idempotent).
+--
+-- 보안 원칙:
+--   - anon(비로그인) / authenticated 사용자는 status='public' 글만 읽을 수 있다.
+--   - 쓰기(insert/update/delete)는 어떤 정책도 열어주지 않는다.
+--     쓰기는 Vercel 서버 함수(api/posts.js)가 service_role 키로만 수행한다.
+--     service_role은 RLS를 우회하므로, 이 키는 서버 환경변수에만 두고
+--     브라우저 코드·Git 저장소에 절대 넣지 않는다.
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.posts (
+  id          uuid primary key default gen_random_uuid(),
+  title       text not null check (char_length(title) between 1 and 200),
+  body        text not null check (char_length(body) between 1 and 10000),
+  section     text not null default 'activity'
+              check (char_length(section) between 1 and 50),
+  author_name text check (author_name is null or char_length(author_name) <= 100),
+  status      text not null default 'draft'
+              check (status in ('draft', 'review', 'public', 'private')),
+  image_url   text check (image_url is null or char_length(image_url) <= 2048),
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+-- 공개 목록 조회(최신순)와 섹션별 조회용 인덱스
+create index if not exists posts_public_created_idx
+  on public.posts (created_at desc)
+  where status = 'public';
+
+create index if not exists posts_section_status_created_idx
+  on public.posts (section, status, created_at desc);
+
+-- updated_at 자동 갱신
+create or replace function public.set_posts_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists posts_set_updated_at on public.posts;
+create trigger posts_set_updated_at
+  before update on public.posts
+  for each row
+  execute function public.set_posts_updated_at();
+
+-- Row Level Security
+alter table public.posts enable row level security;
+
+-- 기본 권한 정리: anon/authenticated는 읽기만, 쓰기 권한 자체를 주지 않는다.
+revoke all on table public.posts from anon;
+revoke all on table public.posts from authenticated;
+grant select on table public.posts to anon;
+grant select on table public.posts to authenticated;
+grant all on table public.posts to service_role;
+
+-- 공개 글만 읽기 허용. insert/update/delete 정책은 만들지 않으므로
+-- anon/authenticated의 쓰기는 RLS에서 거부된다(service_role만 우회 가능).
+drop policy if exists "posts: public read" on public.posts;
+create policy "posts: public read"
+  on public.posts
+  for select
+  to anon, authenticated
+  using (status = 'public');
