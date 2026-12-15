@@ -679,6 +679,30 @@
       "link": "https://www.instagram.com/p/DfwuRaKEtMT/",
       "link_label": "인스타그램에서 보기",
       "credit": "P @monk.photo"
+    },
+    {
+      "id": "guide-comp",
+      "section": "activity",
+      "title": "모델 컴카드 프로필 촬영 가이드",
+      "kicker": "GUIDE",
+      "text": "컴카드와 프로필 촬영을 처음 준비하는 모델을 위한 가이드입니다.",
+      "meta": "11페이지 PDF",
+      "image": "assets/photos/web/guide-beginner-01.jpg",
+      "link": "assets/guides/korean-model-beginner-guide.pdf",
+      "link_label": "가이드 PDF 보기",
+      "credit": "모모모"
+    },
+    {
+      "id": "guide-shoot",
+      "section": "activity",
+      "title": "모델 촬영 가이드",
+      "kicker": "GUIDE",
+      "text": "촬영 현장에서 바로 쓰는 모델 촬영 가이드입니다.",
+      "meta": "31페이지 PDF",
+      "image": "assets/photos/web/guide-shoot-01.jpg",
+      "link": "assets/guides/model-shoot-guide.pdf",
+      "link_label": "가이드 PDF 보기",
+      "credit": "모모모"
     }
   ],
   "archive": [
