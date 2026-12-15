@@ -499,6 +499,30 @@
         "assets/photos/web/luyah/page-11.jpg"
       ],
       "credit": "MODEL luyah · PHOTO Monk"
+    },
+    {
+      "id": "comp-talli",
+      "section": "gallery",
+      "title": "컴카드 — 탈리",
+      "kicker": "COMP CARD",
+      "text": "탈리 컴카드 촬영. H 165cm, B-W-H 40.5-33-42, Shoes 249.",
+      "meta": "탈리 · @aeum_mj716",
+      "image": "assets/photos/web/comp-talli.jpg",
+      "link": "https://www.instagram.com/aeum_mj716/",
+      "link_label": "인스타그램",
+      "credit": "MOMOMO · MODEL"
+    },
+    {
+      "id": "comp-young",
+      "section": "gallery",
+      "title": "컴카드 — YOUNG",
+      "kicker": "COMP CARD",
+      "text": "YOUNG 컴카드 촬영. H 179cm, C-W-H 39-30-35, Shoes 270.",
+      "meta": "YOUNG · @sey_.s2",
+      "image": "assets/photos/web/comp-young.jpg",
+      "link": "https://www.instagram.com/sey_.s2/",
+      "link_label": "인스타그램",
+      "credit": "MOMOMO · MODEL"
     }
   ],
   "archive": [
