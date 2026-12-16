@@ -1,5 +1,5 @@
 // 관리자 열쇠 검증 공용 모듈 (라우트 아님: _ 접두사)
-// 우선순위: DB(admin_keys 해시) → 없으면 ADMIN_TOKEN 환경변수 폴백.
+// 우선순위: DB(momomo_admin_keys 해시) → 없으면 ADMIN_TOKEN 환경변수 폴백.
 // DB에 열쇠가 등록되면 환경변수 열쇠는 더 이상 통하지 않는다.
 'use strict';
 const crypto = require('crypto');
@@ -34,7 +34,7 @@ async function dbKeyHash(config, force) {
   if (!force && _cache.hash !== undefined && Date.now() - _cache.at < 10000) return _cache.hash;
   let result;
   try {
-    const r = await fetch(config.url + '/rest/v1/admin_keys?id=eq.1&select=key_hash',
+    const r = await fetch(config.url + '/rest/v1/momomo_admin_keys?id=eq.1&select=key_hash',
       { headers: headers(config.key), signal: AbortSignal.timeout(8000) });
     if (r.status === 404) result = null;
     else if (!r.ok) result = 'error';

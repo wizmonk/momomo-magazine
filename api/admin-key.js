@@ -39,14 +39,14 @@ module.exports = async function handler(req, res) {
     return send(res, 400, { ok: false, error: 'invalid_key', message: '새 열쇠는 12자 이상으로 정해 주세요. (20자 이상 권장)' });
   }
   try {
-    const r = await fetch(config.url + '/rest/v1/admin_keys', {
+    const r = await fetch(config.url + '/rest/v1/momomo_admin_keys', {
       method: 'POST',
       headers: headers(config.key, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
       body: JSON.stringify({ id: 1, key_hash: hashKey(newKey), updated_at: new Date().toISOString() }), signal: AbortSignal.timeout(8000),
     });
     if (!r.ok) {
-      console.error('admin_keys upsert failed', r.status);
-      return send(res, 502, { ok: false, error: 'supabase_error', message: 'DB 저장에 실패했어요. admin_keys 테이블이 있는지 확인해 주세요.' });
+      console.error('momomo_admin_keys upsert failed', r.status);
+      return send(res, 502, { ok: false, error: 'supabase_error', message: 'DB 저장에 실패했어요. momomo_admin_keys 테이블이 있는지 확인해 주세요.' });
     }
   } catch (_) {
     return send(res, 502, { ok: false, error: 'supabase_error', message: 'DB 저장에 실패했어요.' });

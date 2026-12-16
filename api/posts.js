@@ -2,7 +2,7 @@
 //
 // Supabase REST(PostgREST) 연동.
 // - GET : status='public' 글만 최신순으로 반환한다.
-// - POST/PATCH/DELETE: 관리자 열쇠(DB admin_keys 해시, 등록 전에는 ADMIN_TOKEN 환경변수 폴백)를 확인한 뒤에만 저장한다.
+// - POST/PATCH/DELETE: 관리자 열쇠(DB momomo_admin_keys 해시, 등록 전에는 ADMIN_TOKEN 환경변수 폴백)를 확인한 뒤에만 저장한다.
 //         기본 상태는 'draft'이며, 공개하려면 status='public'으로 명시한다.
 //
 // 필요한 Vercel 환경변수 (값은 코드/저장소에 절대 넣지 않는다):
@@ -255,7 +255,7 @@ async function handleGet(req, res, config) {
     // (period.sql → images.sql → zoom_thumbnail.sql 순으로 빠진 경우 대응)
     for (const cols of [SELECT_COLUMNS, NO_PERIOD_SELECT_COLUMNS, MID_SELECT_COLUMNS, LEGACY_SELECT_COLUMNS]) {
       params.set('select', cols);
-      result = await supabaseRequest(config, 'posts?' + params.toString(), {
+      result = await supabaseRequest(config, 'momomo_posts?' + params.toString(), {
         method: 'GET',
         headers: supabaseHeaders(config.key),
       });
@@ -433,7 +433,7 @@ async function handlePost(req, res, config, patchId) {
   let warning;
   try {
     for (const attempt of attempts) {
-      result = await supabaseRequest(config, patchId ? 'posts?id=eq.' + encodeURIComponent(patchId) : 'posts', {
+      result = await supabaseRequest(config, patchId ? 'momomo_posts?id=eq.' + encodeURIComponent(patchId) : 'momomo_posts', {
         method: patchId ? 'PATCH' : 'POST',
         headers: supabaseHeaders(config.key, { Prefer: 'return=representation' }),
         body: JSON.stringify(attempt.row),
@@ -465,7 +465,7 @@ async function handleDelete(req, res, config, id) {
   const auth = await verifyAdmin(req, config);
   if (!auth.ok) return sendJson(res, 401, { ok: false, error: 'unauthorized', message: '관리자 열쇠가 올바르지 않습니다.' });
   try {
-    const result = await supabaseRequest(config, 'posts?id=eq.' + encodeURIComponent(id), {
+    const result = await supabaseRequest(config, 'momomo_posts?id=eq.' + encodeURIComponent(id), {
       method: 'DELETE', headers: supabaseHeaders(config.key, { Prefer: 'return=representation' }),
     });
     if (!result.response.ok) return upstreamError(res, 'DELETE posts', result.response.status);

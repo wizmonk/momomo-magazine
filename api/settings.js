@@ -23,7 +23,7 @@ module.exports = async (req, res) => {
   if (req.method === 'GET') {
     if (!config) return send(res, 200, { ok: true, style_mode: 'auto', style: null, source: 'fallback' });
     try {
-      const r = await fetch(config.url + '/rest/v1/site_settings?id=eq.1&select=style_mode,style',
+      const r = await fetch(config.url + '/rest/v1/momomo_site_settings?id=eq.1&select=style_mode,style',
         { headers: headers(config.key), signal: AbortSignal.timeout(8000) });
       if (!r.ok) return send(res, 200, { ok: true, style_mode: 'auto', style: null, source: 'fallback' });
       const data = await r.json();
@@ -47,7 +47,7 @@ module.exports = async (req, res) => {
     const style = STYLES.includes(body.style) ? body.style : null;
     if (mode === 'manual' && !style) return send(res, 400, { ok: false, error: 'style_required' });
     try {
-      const r = await fetch(config.url + '/rest/v1/site_settings', {
+      const r = await fetch(config.url + '/rest/v1/momomo_site_settings', {
         method: 'POST',
         headers: headers(config.key, { Prefer: 'resolution=merge-duplicates,return=representation' }),
         body: JSON.stringify({ id: 1, style_mode: mode, style: mode === 'manual' ? style : null, updated_at: new Date().toISOString() }),
